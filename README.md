@@ -12,6 +12,7 @@
 | `StockerGen.Core` | net48 | 조건표 읽기, 검증, 배치 계산, BOM 출력. NX 의존성 없음 |
 | `StockerGen.UI` | net48 WinForms | 입력 화면. 단독 실행(조건표 편집) 또는 NX 실행 시 첫 화면 |
 | `StockerGen.Nx` | net48, x64 | 입력 화면을 띄운 뒤 NX Open으로 파트 복제, Expression 적용, 조립, CSYS 생성 |
+| `StockerGen.TemplateGen` | net48, x64 | 템플릿 파트 22종을 NX에서 자동 생성 (Expression + 자리 표시 형상) |
 | `StockerGen.DryRun` | net48 콘솔 | NX 없이 조건표 검증 + 배치/BOM 결과 확인 |
 
 로직을 바꿀 때는 먼저 DryRun으로 `placements.csv`를 확인한 뒤 NX에서 실행하는 순서를 권장합니다.
@@ -50,9 +51,18 @@ Visual Studio에서는 DryRun을 시작 프로젝트로 두고 명령줄 인수�
 
 `samples/input/out/`에 `bom.csv`, `placements.csv`가 생깁니다. 샘플 조건표(10열 x 8단, 양쪽 랙)는 컴포넌트 595개, 고유 파트 15개를 만듭니다.
 
-### 2. NX 실행
+### 2. 템플릿 파트 만들기 (처음 한 번)
 
-1. 템플릿 파트를 만든다 (아래 "템플릿 규칙").
+1. `dotnet build src/StockerGen.TemplateGen -c Release`
+2. NX에서 **File > Execute > NX Open...** (Ctrl+U) → `StockerGen.TemplateGen.dll` 선택 → 템플릿 폴더 선택.
+3. 22개 파트가 만들어집니다. 이미 있는 파일은 덮어쓸지(예), 없는 것만 만들지(아니요) 묻습니다. 직접 다듬은 템플릿을 지키려면 "아니요".
+4. 각 파트에는 입력 Expression과 그 값으로 움직이는 단순 블록 형상, `CSYS_ORIGIN`, `MODEL` 참조 세트가 들어갑니다. 실제 형상으로 다듬어 쓰세요.
+
+목록과 치수 규칙은 [docs/TEMPLATES.md](docs/TEMPLATES.md)에 있습니다. DryRun을 실행하면 배치가 넘기는 Expression이 템플릿 정의에 모두 있는지도 검사합니다.
+
+### 3. NX 실행
+
+1. 템플릿 파트가 템플릿 폴더에 있어야 한다 (위 2단계 또는 직접 모델링, 아래 "템플릿 규칙").
 2. 빌드: `dotnet build src/StockerGen.Nx -c Release`
    - `UGII_BASE_DIR` 환경변수로 NX Open DLL을 찾습니다. 다른 경로면 `-p:NxManagedDir="...\NXBIN\managed"`를 붙입니다.
    - Visual Studio 2022에서 `StockerGen.sln`을 열어 빌드해도 됩니다.
@@ -203,4 +213,5 @@ Visual Studio에서는 DryRun을 시작 프로젝트로 두고 명령줄 인수�
 - 프로그램이 만드는 것: 랙 프레임, 셀 모듈, 크레인 레일·마스트(길이·높이), 외장 패널·도어·상부 커버, 셀 CSYS, BOM.
 - 수동 영역: 퍼지 배관, 케이블 덕트, 전장 라우팅, 1회성 보강재.
 - 미구현: 크레인 이송 영역과 셀의 간섭 체크.
+- **템플릿 생성(TemplateGen)에서 확인이 필요한 부분**: 새 파트는 표준 `model-plain-1-mm-template.prt`로 만들고 실패하면 빈 템플릿으로 다시 만듭니다. 블록 원점을 Expression(OPEN_X 등)에 연결하는 `BlockFeatureBuilder.OriginPoint`가 NX 버전에 없으면 경고가 나오며, 그때는 `T_PANEL_OPEN`의 개구부 블록 원점을 NX에서 직접 Expression으로 연결해야 합니다.
 - **NX에서 검증이 필요한 부분**: `StockerGen.Nx`는 NX Open 환경에서 빌드·실행 테스트를 하지 않았습니다. 같은 템플릿을 여러 변형으로 복제(Open → Save As 반복)하는 흐름과, `AddComponent` 시그니처를 사용 중인 NX 버전에서 먼저 확인하세요. Core·UI·DryRun은 .NET Framework 4.8 참조 어셈블리로 컴파일하고 Mono에서 실행해 확인했습니다 (입력 화면 표시, 셀 칠하기, 개구부 자동 추가, 열/단 변경, 조건표 저장 후 다시 읽기). Windows 실제 화면에서는 글꼴과 여백이 조금 다를 수 있습니다.

@@ -46,6 +46,14 @@ try
     foreach (var grp in layout.Placements.GroupBy(p => p.Variant.Template).OrderBy(x => x.Key))
         Console.WriteLine($"  {grp.Key,-14} {grp.Count(),5}개  (변형 {grp.Select(p => p.Variant).Distinct().Count()})");
 
+    // 템플릿 정의와 배치 결과의 Expression 정합성
+    var templateProblems = TemplateCatalog.Check(layout);
+    Console.WriteLine();
+    if (templateProblems.Count == 0)
+        Console.WriteLine($"템플릿 정의 확인: {TemplateCatalog.All.Count}종, 배치가 넘기는 Expression이 모두 템플릿에 있습니다.");
+    else
+        foreach (var p in templateProblems) Console.WriteLine("[템플릿] " + p);
+
     Directory.CreateDirectory(outDir);
     ReportWriter.WriteBom(Path.Combine(outDir, "bom.csv"), layout);
     ReportWriter.WritePlacements(Path.Combine(outDir, "placements.csv"), layout);
