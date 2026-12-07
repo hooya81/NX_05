@@ -109,7 +109,7 @@ Visual Studio에서는 DryRun을 시작 프로젝트로 두고 명령줄 인수�
 | CUT_W_* / CUT_H_* / CUT_Z_* | 컷팅 폭 / 높이 / 셀 아래끝에서의 높이. 폭·높이 0 = 자동(셀 피치 - 2 x OPEN_MARGIN) | mm |
 | MIN_COVER_PIECE | 커버를 자르고 남은 조각이 이보다 짧으면 만들지 않음 | mm |
 
-이전 버전의 공통 키(CAB_L, CAB_R, CAB_B, CAB_T, COVER_COL, W_COVER_COL, COVER_SKIRT, H_SKIRT, COVER_TRIM, H_TRIM)도 그대로 읽으며, 두 면(스커트·트림은 끝면 포함)에 같은 값으로 들어갑니다. 저장하면 면별 키로 바뀝니다.
+이전 버전의 공통 키(CAB_L, CAB_R, CAB_B, CAB_T는 붙박이장 공통 키로, COVER_COL, W_COVER_COL, COVER_SKIRT, H_SKIRT, COVER_TRIM, H_TRIM)도 그대로 읽으며, 두 면(스커트·트림은 끝면 포함)에 같은 값으로 들어갑니다. 저장하면 현재 키로 바뀝니다.
 
 ## 프로파일
 
@@ -135,10 +135,10 @@ Visual Studio에서는 DryRun을 시작 프로젝트로 두고 명령줄 인수�
 
 | 위치 | 크기 (폭 × 높이) | 조건 |
 | --- | --- | --- |
-| 좌측 | L_END_L × 전체 높이 | CAB_L, L_END_L > 0 |
-| 우측 | L_END_R × 전체 높이 | CAB_R, L_END_R > 0 |
-| 하부 | 좌·우 붙박이장 사이 × H_BASE | CAB_B, H_BASE > 0 |
-| 상부 | 좌·우 붙박이장 사이 × H_TOP | CAB_T, H_TOP > 0 |
+| 좌측 | L_END_L × 전체 높이 | CAB_LEFT, L_END_L > 0 |
+| 우측 | L_END_R × 전체 높이 | CAB_RIGHT, L_END_R > 0 |
+| 하부 | 좌·우 붙박이장 사이 × H_BASE | CAB_BOTTOM, H_BASE > 0 |
+| 상부 | 좌·우 붙박이장 사이 × H_TOP | CAB_TOP, H_TOP > 0 |
 
 - 깊이 D_CAB는 랙 깊이(D_RACK)와 같게 넘깁니다. 몸체는 바깥 면에서 안쪽으로 들어옵니다.
 - 좌·우가 전체 높이를 갖고, 하부·상부는 그 사이에 들어갑니다. 좌측을 끄면 하부·상부가 왼쪽 끝까지 늘어납니다.
