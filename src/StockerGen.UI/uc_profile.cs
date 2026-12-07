@@ -26,9 +26,9 @@ namespace StockerGen.UI
         public Func<string> TemplateDir { get; set; }
 
         private readonly BindingList<ProfileRow> _rows = new BindingList<ProfileRow>();
-        private readonly DataGridView dgv_catalog;
-        private readonly DataGridView dgv_assign;
-        private readonly Label lbl_info;
+        private readonly DataGridView _catalog;
+        private readonly DataGridView _assign;
+        private readonly Label _info;
         private bool _loading;
 
         private static readonly ProfilePos[] Positions = (ProfilePos[])Enum.GetValues(typeof(ProfilePos));
@@ -50,7 +50,7 @@ namespace StockerGen.UI
                 Text = "기둥: W = 열 방향 폭, D = 깊이 방향 폭 (원점 = 단면 중심)   빔: D = 깊이 방향 폭, H = 단면 높이 (윗면 = 단 바닥)"
             });
 
-            dgv_catalog = new DataGridView
+            _catalog = new DataGridView
             {
                 Dock = DockStyle.Fill, AutoGenerateColumns = false, AllowUserToAddRows = true,
                 SelectionMode = DataGridViewSelectionMode.FullRowSelect, BackgroundColor = Color.White,
@@ -58,60 +58,60 @@ namespace StockerGen.UI
             };
             var kind = new DataGridViewComboBoxColumn { DataPropertyName = nameof(ProfileRow.Kind), HeaderText = "종류", FlatStyle = FlatStyle.Flat, FillWeight = 50 };
             kind.Items.AddRange("COL", "BEAM");
-            dgv_catalog.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(ProfileRow.Name), HeaderText = "이름", FillWeight = 80 });
-            dgv_catalog.Columns.Add(kind);
-            dgv_catalog.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(ProfileRow.Template), HeaderText = "템플릿 파일 (.prt 제외)", FillWeight = 140 });
-            dgv_catalog.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(ProfileRow.W), HeaderText = "W (mm)", FillWeight = 50 });
-            dgv_catalog.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(ProfileRow.D), HeaderText = "D (mm)", FillWeight = 50 });
-            dgv_catalog.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(ProfileRow.H), HeaderText = "H (mm)", FillWeight = 50 });
-            dgv_catalog.DataSource = _rows;
-            dgv_catalog.DataError += (s, e) => e.ThrowException = false;
-            dgv_catalog.CurrentCellDirtyStateChanged += (s, e) =>
+            _catalog.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(ProfileRow.Name), HeaderText = "이름", FillWeight = 80 });
+            _catalog.Columns.Add(kind);
+            _catalog.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(ProfileRow.Template), HeaderText = "템플릿 파일 (.prt 제외)", FillWeight = 140 });
+            _catalog.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(ProfileRow.W), HeaderText = "W (mm)", FillWeight = 50 });
+            _catalog.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(ProfileRow.D), HeaderText = "D (mm)", FillWeight = 50 });
+            _catalog.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(ProfileRow.H), HeaderText = "H (mm)", FillWeight = 50 });
+            _catalog.DataSource = _rows;
+            _catalog.DataError += (s, e) => e.ThrowException = false;
+            _catalog.CurrentCellDirtyStateChanged += (s, e) =>
             {
-                if (dgv_catalog.IsCurrentCellDirty && dgv_catalog.CurrentCell is DataGridViewComboBoxCell)
-                    dgv_catalog.CommitEdit(DataGridViewDataErrorContexts.Commit);
+                if (_catalog.IsCurrentCellDirty && _catalog.CurrentCell is DataGridViewComboBoxCell)
+                    _catalog.CommitEdit(DataGridViewDataErrorContexts.Commit);
             };
-            dgv_catalog.CellValueChanged += (s, e) => on_catalog_changed();
-            dgv_catalog.RowsRemoved += (s, e) => on_catalog_changed();
+            _catalog.CellValueChanged += (s, e) => on_catalog_changed();
+            _catalog.RowsRemoved += (s, e) => on_catalog_changed();
             _rows.ListChanged += (s, e) => on_catalog_changed();
-            catBox.Controls.Add(dgv_catalog);
+            catBox.Controls.Add(_catalog);
             catBox.Controls.Add(catBar);
 
             addFromDir.Click += (s, e) => add_from_template_dir();
             del.Click += (s, e) =>
             {
-                foreach (DataGridViewRow r in dgv_catalog.SelectedRows)
+                foreach (DataGridViewRow r in _catalog.SelectedRows)
                     if (!r.IsNewRow && r.DataBoundItem is ProfileRow pr) _rows.Remove(pr);
             };
 
             // ---- 위치별 지정 ----
             var asgBox = new GroupBox { Text = "위치별 프로파일 (L랙 / R랙 따로, 비우면 괄호 안 규칙)", Dock = DockStyle.Fill };
-            dgv_assign = new DataGridView
+            _assign = new DataGridView
             {
                 Dock = DockStyle.Fill, AutoGenerateColumns = false, AllowUserToAddRows = false, AllowUserToDeleteRows = false,
                 RowHeadersVisible = false, BackgroundColor = Color.White, AutoSizeColumnsMode = DataGridViewAutoSizeColumnsMode.Fill,
                 SelectionMode = DataGridViewSelectionMode.CellSelect
             };
-            dgv_assign.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "위치", ReadOnly = true, FillWeight = 140 });
-            dgv_assign.Columns.Add(new DataGridViewComboBoxColumn { HeaderText = "L랙", FlatStyle = FlatStyle.Flat, FillWeight = 80 });
-            dgv_assign.Columns.Add(new DataGridViewComboBoxColumn { HeaderText = "R랙", FlatStyle = FlatStyle.Flat, FillWeight = 80 });
+            _assign.Columns.Add(new DataGridViewTextBoxColumn { HeaderText = "위치", ReadOnly = true, FillWeight = 140 });
+            _assign.Columns.Add(new DataGridViewComboBoxColumn { HeaderText = "L랙", FlatStyle = FlatStyle.Flat, FillWeight = 80 });
+            _assign.Columns.Add(new DataGridViewComboBoxColumn { HeaderText = "R랙", FlatStyle = FlatStyle.Flat, FillWeight = 80 });
             foreach (var pos in Positions)
             {
-                int r = dgv_assign.Rows.Add();
-                dgv_assign.Rows[r].Cells[0].Value = ProfileDefaults.get_label(pos);
-                dgv_assign.Rows[r].Tag = pos;
+                int r = _assign.Rows.Add();
+                _assign.Rows[r].Cells[0].Value = ProfileDefaults.get_label(pos);
+                _assign.Rows[r].Tag = pos;
             }
-            dgv_assign.DataError += (s, e) => e.ThrowException = false;
-            dgv_assign.CurrentCellDirtyStateChanged += (s, e) =>
+            _assign.DataError += (s, e) => e.ThrowException = false;
+            _assign.CurrentCellDirtyStateChanged += (s, e) =>
             {
-                if (dgv_assign.IsCurrentCellDirty) dgv_assign.CommitEdit(DataGridViewDataErrorContexts.Commit);
+                if (_assign.IsCurrentCellDirty) _assign.CommitEdit(DataGridViewDataErrorContexts.Commit);
             };
-            dgv_assign.CellValueChanged += (s, e) => { if (!_loading) Changed?.Invoke(this, EventArgs.Empty); };
-            asgBox.Controls.Add(dgv_assign);
+            _assign.CellValueChanged += (s, e) => { if (!_loading) Changed?.Invoke(this, EventArgs.Empty); };
+            asgBox.Controls.Add(_assign);
 
             var infoBox = new GroupBox { Text = "프로파일 크기가 주는 영향", Dock = DockStyle.Fill };
-            lbl_info = new Label { Dock = DockStyle.Fill, Padding = new Padding(6) };
-            infoBox.Controls.Add(lbl_info);
+            _info = new Label { Dock = DockStyle.Fill, Padding = new Padding(6) };
+            infoBox.Controls.Add(_info);
 
             // 배치: 위 = 목록, 아래 = 지정 | 영향
             var bottom = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 2 };
@@ -138,7 +138,7 @@ namespace StockerGen.UI
                 _rows.Clear();
                 foreach (var p in cfg.Profiles) _rows.Add(ProfileRow.make_from_spec(p));
                 refresh_assign_choices();
-                foreach (DataGridViewRow r in dgv_assign.Rows)
+                foreach (DataGridViewRow r in _assign.Rows)
                 {
                     var pos = (ProfilePos)r.Tag;
                     set_combo(r.Cells[1], cfg.get_assigned_name(Side.L, pos));
@@ -151,7 +151,7 @@ namespace StockerGen.UI
         public void save_to(StockerConfig cfg)
         {
             cfg.Profiles = _rows.Where(r => !string.IsNullOrWhiteSpace(r.Name)).Select(r => r.get_spec()).ToList();
-            foreach (DataGridViewRow r in dgv_assign.Rows)
+            foreach (DataGridViewRow r in _assign.Rows)
             {
                 var pos = (ProfilePos)r.Tag;
                 cfg.set_profile(Side.L, pos, r.Cells[1].Value as string ?? "");
@@ -187,7 +187,7 @@ namespace StockerGen.UI
             {
                 lines.Add("계산할 수 없음: " + ex.Message);
             }
-            lbl_info.Text = string.Join(Environment.NewLine, lines);
+            _info.Text = string.Join(Environment.NewLine, lines);
         }
 
         // ------------------------------------------------------------------
@@ -202,7 +202,7 @@ namespace StockerGen.UI
         /// <summary>위치별 콤보 목록을 현재 목록(종류 맞는 것)으로 다시 채운다. 지금 값은 목록에 없어도 남겨 검증이 알려주게 한다.</summary>
         private void refresh_assign_choices()
         {
-            foreach (DataGridViewRow r in dgv_assign.Rows)
+            foreach (DataGridViewRow r in _assign.Rows)
             {
                 var kind = ProfileDefaults.get_kind((ProfilePos)r.Tag);
                 var names = _rows.Where(p => !string.IsNullOrWhiteSpace(p.Name) && string.Equals(p.Kind, kind.ToString(), StringComparison.OrdinalIgnoreCase))

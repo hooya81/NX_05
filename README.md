@@ -240,7 +240,7 @@ Visual Studio에서는 DryRun을 시작 프로젝트로 두고 명령줄 인수�
   | on_ | 이벤트 처리 | on_global_changed |
 
 - 예외: NX가 이름으로 찾는 진입점 `Main`, `GetUnloadOption`과 .NET 재정의(`OnPaint`, `Equals`, `ToString` 등)는 원래 이름을 유지합니다.
-- WinForms: Form은 `frm_`(frm_main), UserControl·사용자 정의 컨트롤은 `uc_`(uc_profile, uc_plan_view). 컨트롤 변수는 `btn_`, `txt_`, `lbl_`, `chk_`(CheckBox), `cbo_`, `rdo_`, `nud_`, `dgv_`, `grp_`, `lst_`.
+- WinForms: Form은 `frm_`(frm_main), UserControl·사용자 정의 컨트롤은 `uc_`(uc_profile, uc_plan_view). 컨트롤 변수는 `_` + camelCase(`_templateDir`, `_cellGrid`, `_btnGenerate`).
 - 클래스·속성·필드(컨트롤 제외)는 C# 기본 표기(PascalCase)를 유지합니다.
 
 ## 확장 방법

@@ -37,41 +37,41 @@ namespace StockerGen.UI
 
         // 기본 치수 탭
         private readonly Dictionary<string, NumericUpDown> _num = new Dictionary<string, NumericUpDown>(StringComparer.OrdinalIgnoreCase);
-        private ComboBox cbo_rack_sides;
-        private TextBox txt_port_type;
-        private uc_profile uc_profiles;
-        private uc_plan_view uc_plan;
+        private ComboBox _rackSides;
+        private TextBox _portType;
+        private uc_profile _profilePanel;
+        private uc_plan_view _preview;
 
         // 셀 배치 탭
-        private DataGridView dgv_cells;
-        private RadioButton rdo_side_l, rdo_side_r;
+        private DataGridView _cellGrid;
+        private RadioButton _sideL, _sideR;
         private CellCode _paint = CellCode.S;
         private readonly Dictionary<CellCode, RadioButton> _paintButtons = new Dictionary<CellCode, RadioButton>();
-        private Label lbl_cell_counts, lbl_cell_help;
-        private RadioButton rdo_mode_paint, rdo_mode_offset;
-        private GroupBox grp_paint, grp_offset;
-        private NumericUpDown nud_dx, nud_dz;
-        private uc_rack_view uc_rack;
+        private Label _cellCounts, _cellHelp;
+        private RadioButton _modePaint, _modeOffset;
+        private GroupBox _paintBox, _offsetBox;
+        private NumericUpDown _dx, _dz;
+        private uc_rack_view _elevation;
 
         // 외장 탭
-        private DataGridView dgv_casing;
+        private DataGridView _casingGrid;
         private readonly BindingList<CasingRow> _casingRows = new BindingList<CasingRow>();
-        private CheckBox chk_door_l, chk_door_r, chk_top_cover;
+        private CheckBox _doorL, _doorR, _topCover;
         private readonly Dictionary<string, CheckBox> _bool = new Dictionary<string, CheckBox>(StringComparer.OrdinalIgnoreCase);
-        private uc_face_view uc_face;
+        private uc_face_view _facePreview;
         /// <summary>치수 입력 → 그 입력을 켜고 끄는 체크박스 이름</summary>
         private readonly Dictionary<string, string> _numEnabledBy = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         // 실행 설정 탭
-        private TextBox txt_template_dir, txt_output_dir, txt_job_name;
-        private ComboBox cbo_ref_set;
-        private CheckBox chk_cell_csys;
-        private Label lbl_template_status;
+        private TextBox _templateDir, _outputDir, _jobName;
+        private ComboBox _refSet;
+        private CheckBox _csys;
+        private Label _templateStatus;
 
         // 하단
-        private ListBox lst_messages;
-        private Label lbl_status;
-        private Button btn_generate;
+        private ListBox _messages;
+        private Label _status;
+        private Button _btnGenerate;
 
         private class FieldSpec
         {
@@ -161,8 +161,8 @@ namespace StockerGen.UI
             root.Controls.Add(tabs, 0, 0);
 
             var msgBox = new GroupBox { Text = "검증 결과", Dock = DockStyle.Fill };
-            lst_messages = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, HorizontalScrollbar = true };
-            msgBox.Controls.Add(lst_messages);
+            _messages = new ListBox { Dock = DockStyle.Fill, IntegralHeight = false, HorizontalScrollbar = true };
+            msgBox.Controls.Add(_messages);
             root.Controls.Add(msgBox, 0, 1);
 
             root.Controls.Add(make_button_bar(), 0, 2);
@@ -195,10 +195,10 @@ namespace StockerGen.UI
                 grid.Controls.Add(new Label { Text = unit, AutoSize = false, Dock = DockStyle.Fill, TextAlign = ContentAlignment.MiddleLeft }, 2, r);
             }
 
-            cbo_rack_sides = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
-            cbo_rack_sides.Items.AddRange(new object[] { "LR", "L", "R" });
-            cbo_rack_sides.SelectedIndexChanged += (s, e) => on_global_changed();
-            add_row("랙 배치 (LR = 양쪽)", cbo_rack_sides, "");
+            _rackSides = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
+            _rackSides.Items.AddRange(new object[] { "LR", "L", "R" });
+            _rackSides.SelectedIndexChanged += (s, e) => on_global_changed();
+            add_row("랙 배치 (LR = 양쪽)", _rackSides, "");
 
             foreach (var f in NumFields)
             {
@@ -213,15 +213,15 @@ namespace StockerGen.UI
             }
 
 
-            txt_port_type = new TextBox();
-            txt_port_type.TextChanged += (s, e) => on_global_changed();
-            add_row("입출고 포트 유형", txt_port_type, "");
+            _portType = new TextBox();
+            _portType.TextChanged += (s, e) => on_global_changed();
+            add_row("입출고 포트 유형", _portType, "");
             grid.RowCount++;
             grid.RowStyles.Add(new RowStyle(SizeType.Percent, 100)); // 남는 공간은 마지막 빈 행이 차지
 
-            uc_plan = new uc_plan_view { Dock = DockStyle.Fill, Config = _cfg };
+            _preview = new uc_plan_view { Dock = DockStyle.Fill, Config = _cfg };
             var previewBox = new GroupBox { Text = "평면 미리보기 (위에서 본 모습)", Dock = DockStyle.Fill };
-            previewBox.Controls.Add(uc_plan);
+            previewBox.Controls.Add(_preview);
             split.Panel2.Controls.Add(previewBox);
 
             return page;
@@ -230,16 +230,16 @@ namespace StockerGen.UI
         private TabPage make_profile_tab()
         {
             var page = new TabPage("2. 프로파일");
-            uc_profiles = new uc_profile { TemplateDir = () => txt_template_dir?.Text.Trim() };
-            uc_profiles.Changed += (s, e) =>
+            _profilePanel = new uc_profile { TemplateDir = () => _templateDir?.Text.Trim() };
+            _profilePanel.Changed += (s, e) =>
             {
                 if (_loading) return;
-                uc_profiles.save_to(_cfg);
+                _profilePanel.save_to(_cfg);
                 _cfg.refresh_profiles();
-                uc_plan.Invalidate();
+                _preview.Invalidate();
                 set_check_timer();
             };
-            page.Controls.Add(uc_profiles);
+            page.Controls.Add(_profilePanel);
             return page;
         }
 
@@ -250,21 +250,21 @@ namespace StockerGen.UI
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 136, Padding = new Padding(4), WrapContents = true };
 
             var sideBox = new GroupBox { Text = "랙", Width = 140, Height = 60 };
-            rdo_side_l = new RadioButton { Text = "L랙", Left = 10, Top = 22, Width = 55, Checked = true };
-            rdo_side_r = new RadioButton { Text = "R랙", Left = 70, Top = 22, Width = 55 };
-            rdo_side_l.CheckedChanged += (s, e) => { if (rdo_side_l.Checked) on_side_changed(); };
-            rdo_side_r.CheckedChanged += (s, e) => { if (rdo_side_r.Checked) on_side_changed(); };
-            sideBox.Controls.AddRange(new Control[] { rdo_side_l, rdo_side_r });
+            _sideL = new RadioButton { Text = "L랙", Left = 10, Top = 22, Width = 55, Checked = true };
+            _sideR = new RadioButton { Text = "R랙", Left = 70, Top = 22, Width = 55 };
+            _sideL.CheckedChanged += (s, e) => { if (_sideL.Checked) on_side_changed(); };
+            _sideR.CheckedChanged += (s, e) => { if (_sideR.Checked) on_side_changed(); };
+            sideBox.Controls.AddRange(new Control[] { _sideL, _sideR });
             top.Controls.Add(sideBox);
 
             var modeBox = new GroupBox { Text = "편집 모드", Width = 210, Height = 60 };
-            rdo_mode_paint = new RadioButton { Text = "칠하기", Left = 10, Top = 22, Width = 80, Checked = true };
-            rdo_mode_offset = new RadioButton { Text = "오프셋 편집", Left = 95, Top = 22, Width = 105 };
-            rdo_mode_paint.CheckedChanged += (s, e) => on_mode_changed();
-            modeBox.Controls.AddRange(new Control[] { rdo_mode_paint, rdo_mode_offset });
+            _modePaint = new RadioButton { Text = "칠하기", Left = 10, Top = 22, Width = 80, Checked = true };
+            _modeOffset = new RadioButton { Text = "오프셋 편집", Left = 95, Top = 22, Width = 105 };
+            _modePaint.CheckedChanged += (s, e) => on_mode_changed();
+            modeBox.Controls.AddRange(new Control[] { _modePaint, _modeOffset });
             top.Controls.Add(modeBox);
 
-            grp_paint = new GroupBox { Text = "칠할 셀 종류 (단축키 S / P / I / E)", Width = 420, Height = 60 };
+            _paintBox = new GroupBox { Text = "칠할 셀 종류 (단축키 S / P / I / E)", Width = 420, Height = 60 };
             int x = 10;
             foreach (CellCode code in Enum.GetValues(typeof(CellCode)))
             {
@@ -277,33 +277,33 @@ namespace StockerGen.UI
                 var c = code;
                 rb.CheckedChanged += (s, e) => { if (rb.Checked) _paint = c; };
                 _paintButtons[code] = rb;
-                grp_paint.Controls.Add(rb);
+                _paintBox.Controls.Add(rb);
                 x += 100;
             }
-            top.Controls.Add(grp_paint);
+            top.Controls.Add(_paintBox);
 
             var resetBtn = new Button { Text = "이 랙 전체 보관(S)으로", Width = 160, Height = 30, Margin = new Padding(8, 24, 4, 4) };
             resetBtn.Click += (s, e) => { set_side_cells(CellCode.S); };
             top.Controls.Add(resetBtn);
 
             // 오프셋 편집
-            grp_offset = new GroupBox { Text = "셀 오프셋 (mm) - 격자 위치에서 옮길 거리", Width = 760, Height = 60, Enabled = false };
+            _offsetBox = new GroupBox { Text = "셀 오프셋 (mm) - 격자 위치에서 옮길 거리", Width = 760, Height = 60, Enabled = false };
             var lx = new Label { Text = "ΔX (열 번호 커지는 쪽 +)", Left = 10, Top = 26, Width = 150 };
-            nud_dx = new NumericUpDown { Left = 160, Top = 22, Width = 90, Minimum = -5000, Maximum = 5000, DecimalPlaces = 1, Increment = 10 };
+            _dx = new NumericUpDown { Left = 160, Top = 22, Width = 90, Minimum = -5000, Maximum = 5000, DecimalPlaces = 1, Increment = 10 };
             var lz = new Label { Text = "ΔZ (위 +)", Left = 262, Top = 26, Width = 62 };
-            nud_dz = new NumericUpDown { Left = 324, Top = 22, Width = 90, Minimum = -5000, Maximum = 5000, DecimalPlaces = 1, Increment = 10 };
+            _dz = new NumericUpDown { Left = 324, Top = 22, Width = 90, Minimum = -5000, Maximum = 5000, DecimalPlaces = 1, Increment = 10 };
             var apply = new Button { Text = "선택 칸에 적용", Left = 426, Top = 20, Width = 115, Height = 28 };
             var clear = new Button { Text = "오프셋 해제", Left = 546, Top = 20, Width = 95, Height = 28 };
             var half = new Button { Text = "ΔZ = 반 단", Left = 646, Top = 20, Width = 100, Height = 28 };
-            apply.Click += (s, e) => set_offset_to_selection((double)nud_dx.Value, (double)nud_dz.Value);
+            apply.Click += (s, e) => set_offset_to_selection((double)_dx.Value, (double)_dz.Value);
             clear.Click += (s, e) => set_offset_to_selection(0, 0);
-            half.Click += (s, e) => nud_dz.Value = get_clamped(nud_dz, (decimal)(_cfg.Global.P_TIER / 2));
-            grp_offset.Controls.AddRange(new Control[] { lx, nud_dx, lz, nud_dz, apply, clear, half });
-            top.Controls.Add(grp_offset);
+            half.Click += (s, e) => _dz.Value = get_clamped(_dz, (decimal)(_cfg.Global.P_TIER / 2));
+            _offsetBox.Controls.AddRange(new Control[] { lx, _dx, lz, _dz, apply, clear, half });
+            top.Controls.Add(_offsetBox);
 
-            lbl_cell_help = new Label { Dock = DockStyle.Top, Height = 22, ForeColor = Color.DimGray };
+            _cellHelp = new Label { Dock = DockStyle.Top, Height = 22, ForeColor = Color.DimGray };
 
-            dgv_cells = new DataGridView
+            _cellGrid = new DataGridView
             {
                 Dock = DockStyle.Fill, ReadOnly = true, AllowUserToAddRows = false, AllowUserToDeleteRows = false,
                 AllowUserToResizeRows = false, AllowUserToResizeColumns = false, AllowUserToOrderColumns = false,
@@ -311,42 +311,42 @@ namespace StockerGen.UI
                 RowHeadersWidth = 64, ColumnHeadersHeightSizeMode = DataGridViewColumnHeadersHeightSizeMode.DisableResizing,
                 BackgroundColor = Color.White, BorderStyle = BorderStyle.None
             };
-            dgv_cells.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
-            dgv_cells.DefaultCellStyle.SelectionBackColor = Color.FromArgb(70, 110, 180);
-            dgv_cells.RowTemplate.Height = 28;
+            _cellGrid.DefaultCellStyle.Alignment = DataGridViewContentAlignment.MiddleCenter;
+            _cellGrid.DefaultCellStyle.SelectionBackColor = Color.FromArgb(70, 110, 180);
+            _cellGrid.RowTemplate.Height = 28;
             // 칸 위에서 버튼을 뗄 때만 칠한다 (빈 공간 클릭으로 자동 선택된 칸이 칠해지는 것 방지)
-            dgv_cells.MouseUp += (s, e) =>
+            _cellGrid.MouseUp += (s, e) =>
             {
-                if (IsPaintMode && e.Button == MouseButtons.Left && dgv_cells.HitTest(e.X, e.Y).Type == DataGridViewHitTestType.Cell)
+                if (IsPaintMode && e.Button == MouseButtons.Left && _cellGrid.HitTest(e.X, e.Y).Type == DataGridViewHitTestType.Cell)
                     set_selected_cells();
             };
-            dgv_cells.VisibleChanged += (s, e) => dgv_cells.ClearSelection();
-            dgv_cells.RowHeaderMouseClick += (s, e) => { if (IsPaintMode) set_row_cells(e.RowIndex); else select_row(e.RowIndex); };
-            dgv_cells.ColumnHeaderMouseClick += (s, e) => { if (IsPaintMode) set_column_cells(e.ColumnIndex); else select_column(e.ColumnIndex); };
-            dgv_cells.SelectionChanged += (s, e) => { if (!IsPaintMode) show_selected_offset(); };
-            dgv_cells.KeyDown += on_cell_grid_key_down;
+            _cellGrid.VisibleChanged += (s, e) => _cellGrid.ClearSelection();
+            _cellGrid.RowHeaderMouseClick += (s, e) => { if (IsPaintMode) set_row_cells(e.RowIndex); else select_row(e.RowIndex); };
+            _cellGrid.ColumnHeaderMouseClick += (s, e) => { if (IsPaintMode) set_column_cells(e.ColumnIndex); else select_column(e.ColumnIndex); };
+            _cellGrid.SelectionChanged += (s, e) => { if (!IsPaintMode) show_selected_offset(); };
+            _cellGrid.KeyDown += on_cell_grid_key_down;
 
-            uc_rack = new uc_rack_view { Dock = DockStyle.Fill, Config = _cfg };
+            _elevation = new uc_rack_view { Dock = DockStyle.Fill, Config = _cfg };
 
             // 왼쪽 = 표, 오른쪽 = 정면도. 표 폭은 열 수에 맞추되 정면도에 최소 320px을 남긴다
             var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Vertical };
-            split.Panel1.Controls.Add(dgv_cells);
-            split.Panel2.Controls.Add(uc_rack);
+            split.Panel1.Controls.Add(_cellGrid);
+            split.Panel2.Controls.Add(_elevation);
             Load += (s, e) =>
             {
                 try
                 {
-                    int want = dgv_cells.RowHeadersWidth + 48 * _cfg.Global.N_COL + SystemInformation.VerticalScrollBarWidth + 4;
+                    int want = _cellGrid.RowHeadersWidth + 48 * _cfg.Global.N_COL + SystemInformation.VerticalScrollBarWidth + 4;
                     split.SplitterDistance = Math.Max(200, Math.Min(want, split.Width - 320));
                 }
                 catch (InvalidOperationException) { }
             };
 
-            lbl_cell_counts = new Label { Dock = DockStyle.Bottom, Height = 24, TextAlign = ContentAlignment.MiddleLeft };
+            _cellCounts = new Label { Dock = DockStyle.Bottom, Height = 24, TextAlign = ContentAlignment.MiddleLeft };
 
             page.Controls.Add(split);
-            page.Controls.Add(lbl_cell_counts);
-            page.Controls.Add(lbl_cell_help);
+            page.Controls.Add(_cellCounts);
+            page.Controls.Add(_cellHelp);
             page.Controls.Add(top);
             on_mode_changed();
             return page;
@@ -357,10 +357,10 @@ namespace StockerGen.UI
             var page = new TabPage("4. 외장");
 
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 44, Padding = new Padding(4) };
-            chk_door_l = new CheckBox { Text = "좌측 끝면(END_L) 도어", AutoSize = true, Margin = new Padding(4, 10, 16, 4) };
-            chk_door_r = new CheckBox { Text = "우측 끝면(END_R) 도어", AutoSize = true, Margin = new Padding(4, 10, 16, 4) };
-            chk_top_cover = new CheckBox { Text = "상부 커버", AutoSize = true, Margin = new Padding(4, 10, 16, 4) };
-            foreach (var cb in new[] { chk_door_l, chk_door_r, chk_top_cover })
+            _doorL = new CheckBox { Text = "좌측 끝면(END_L) 도어", AutoSize = true, Margin = new Padding(4, 10, 16, 4) };
+            _doorR = new CheckBox { Text = "우측 끝면(END_R) 도어", AutoSize = true, Margin = new Padding(4, 10, 16, 4) };
+            _topCover = new CheckBox { Text = "상부 커버", AutoSize = true, Margin = new Padding(4, 10, 16, 4) };
+            foreach (var cb in new[] { _doorL, _doorR, _topCover })
             {
                 cb.CheckedChanged += (s, e) => on_casing_changed();
                 top.Controls.Add(cb);
@@ -370,7 +370,7 @@ namespace StockerGen.UI
             var delBtn = new Button { Text = "선택 행 삭제", Width = 110, Height = 30, Margin = new Padding(4) };
             delBtn.Click += (s, e) =>
             {
-                foreach (DataGridViewRow row in dgv_casing.SelectedRows)
+                foreach (DataGridViewRow row in _casingGrid.SelectedRows)
                     if (!row.IsNewRow && row.DataBoundItem is CasingRow cr) _casingRows.Remove(cr);
             };
             top.Controls.Add(delBtn);
@@ -475,7 +475,7 @@ namespace StockerGen.UI
                 Text = "추가 예외만 표에 적습니다. OPEN = 셀 종류와 상관없이 해당 열·단 범위에 개구부(③과 같이 패널·커버를 자름), NONE = 해당 열에 패널 없음."
             };
 
-            dgv_casing = new DataGridView
+            _casingGrid = new DataGridView
             {
                 Dock = DockStyle.Fill, AutoGenerateColumns = false, AllowUserToAddRows = true,
                 SelectionMode = DataGridViewSelectionMode.FullRowSelect, BackgroundColor = Color.White,
@@ -485,37 +485,37 @@ namespace StockerGen.UI
             face.Items.AddRange("L", "R");
             var type = new DataGridViewComboBoxColumn { DataPropertyName = nameof(CasingRow.Type), HeaderText = "유형", FlatStyle = FlatStyle.Flat };
             type.Items.AddRange("OPEN", "NONE");
-            dgv_casing.Columns.Add(face);
-            dgv_casing.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(CasingRow.ColFrom), HeaderText = "시작 열" });
-            dgv_casing.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(CasingRow.ColTo), HeaderText = "끝 열" });
-            dgv_casing.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(CasingRow.TierFrom), HeaderText = "시작 단" });
-            dgv_casing.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(CasingRow.TierTo), HeaderText = "끝 단" });
-            dgv_casing.Columns.Add(type);
-            dgv_casing.DataSource = _casingRows;
-            dgv_casing.DataError += (s, e) => { e.ThrowException = false; };
-            dgv_casing.CurrentCellDirtyStateChanged += (s, e) =>
+            _casingGrid.Columns.Add(face);
+            _casingGrid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(CasingRow.ColFrom), HeaderText = "시작 열" });
+            _casingGrid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(CasingRow.ColTo), HeaderText = "끝 열" });
+            _casingGrid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(CasingRow.TierFrom), HeaderText = "시작 단" });
+            _casingGrid.Columns.Add(new DataGridViewTextBoxColumn { DataPropertyName = nameof(CasingRow.TierTo), HeaderText = "끝 단" });
+            _casingGrid.Columns.Add(type);
+            _casingGrid.DataSource = _casingRows;
+            _casingGrid.DataError += (s, e) => { e.ThrowException = false; };
+            _casingGrid.CurrentCellDirtyStateChanged += (s, e) =>
             {
-                if (dgv_casing.IsCurrentCellDirty && dgv_casing.CurrentCell is DataGridViewComboBoxCell)
-                    dgv_casing.CommitEdit(DataGridViewDataErrorContexts.Commit);
+                if (_casingGrid.IsCurrentCellDirty && _casingGrid.CurrentCell is DataGridViewComboBoxCell)
+                    _casingGrid.CommitEdit(DataGridViewDataErrorContexts.Commit);
             };
             _casingRows.ListChanged += (s, e) => on_casing_changed();
             // BindingList는 셀 편집(속성 변경)을 알려주지 않으므로 표 이벤트도 받는다
-            dgv_casing.CellValueChanged += (s, e) => on_casing_changed();
-            dgv_casing.RowsRemoved += (s, e) => on_casing_changed();
+            _casingGrid.CellValueChanged += (s, e) => on_casing_changed();
+            _casingGrid.RowsRemoved += (s, e) => on_casing_changed();
 
             // 위 = 측면 예외 표, 아래 = 외장 정면도
-            uc_face = new uc_face_view { Dock = DockStyle.Fill, Config = _cfg };
+            _facePreview = new uc_face_view { Dock = DockStyle.Fill, Config = _cfg };
             var faceL = new RadioButton { Text = "L면", AutoSize = true, Checked = true, Margin = new Padding(4, 4, 8, 0) };
             var faceR = new RadioButton { Text = "R면", AutoSize = true, Margin = new Padding(4, 4, 8, 0) };
-            faceL.CheckedChanged += (s, e) => { uc_face.Face = faceL.Checked ? CasingFace.L : CasingFace.R; uc_face.Invalidate(); };
+            faceL.CheckedChanged += (s, e) => { _facePreview.Face = faceL.Checked ? CasingFace.L : CasingFace.R; _facePreview.Invalidate(); };
             var faceBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 26 };
             faceBar.Controls.Add(new Label { Text = "외장 정면도:", AutoSize = true, Margin = new Padding(4, 6, 4, 0) });
             faceBar.Controls.Add(faceL);
             faceBar.Controls.Add(faceR);
 
             var split = new SplitContainer { Dock = DockStyle.Fill, Orientation = Orientation.Horizontal };
-            split.Panel1.Controls.Add(dgv_casing);
-            split.Panel2.Controls.Add(uc_face);
+            split.Panel1.Controls.Add(_casingGrid);
+            split.Panel2.Controls.Add(_facePreview);
             split.Panel2.Controls.Add(faceBar);
             Load += (s, e) => { try { split.SplitterDistance = Math.Max(80, Math.Min(120, split.Height / 3)); } catch (InvalidOperationException) { } };
 
@@ -557,30 +557,30 @@ namespace StockerGen.UI
                 return b;
             }
 
-            txt_template_dir = new TextBox();
-            txt_template_dir.TextChanged += (s, e) => on_run_options_changed();
-            add_row("템플릿 폴더", txt_template_dir, make_browse_button(txt_template_dir));
+            _templateDir = new TextBox();
+            _templateDir.TextChanged += (s, e) => on_run_options_changed();
+            add_row("템플릿 폴더", _templateDir, make_browse_button(_templateDir));
 
-            txt_output_dir = new TextBox();
-            txt_output_dir.TextChanged += (s, e) => on_run_options_changed();
-            add_row("결과 폴더", txt_output_dir, make_browse_button(txt_output_dir));
+            _outputDir = new TextBox();
+            _outputDir.TextChanged += (s, e) => on_run_options_changed();
+            add_row("결과 폴더", _outputDir, make_browse_button(_outputDir));
 
-            txt_job_name = new TextBox();
-            txt_job_name.TextChanged += (s, e) => on_run_options_changed();
-            add_row("작업 이름 (비우면 날짜시간)", txt_job_name);
+            _jobName = new TextBox();
+            _jobName.TextChanged += (s, e) => on_run_options_changed();
+            add_row("작업 이름 (비우면 날짜시간)", _jobName);
 
-            cbo_ref_set = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown };
-            cbo_ref_set.Items.AddRange(new object[] { "Entire Part", "MODEL" });
-            cbo_ref_set.TextChanged += (s, e) => on_run_options_changed();
-            add_row("참조 세트", cbo_ref_set);
+            _refSet = new ComboBox { DropDownStyle = ComboBoxStyle.DropDown };
+            _refSet.Items.AddRange(new object[] { "Entire Part", "MODEL" });
+            _refSet.TextChanged += (s, e) => on_run_options_changed();
+            add_row("참조 세트", _refSet);
 
-            chk_cell_csys = new CheckBox { Text = "레이아웃 파트에 셀별 기준 CSYS 생성" };
-            chk_cell_csys.CheckedChanged += (s, e) => on_run_options_changed();
-            add_row("", chk_cell_csys);
+            _csys = new CheckBox { Text = "레이아웃 파트에 셀별 기준 CSYS 생성" };
+            _csys.CheckedChanged += (s, e) => on_run_options_changed();
+            add_row("", _csys);
 
-            lbl_template_status = new Label { Dock = DockStyle.Fill, AutoSize = false, Height = 120, Padding = new Padding(12), ForeColor = Color.DimGray };
-            page.Controls.Add(lbl_template_status);
-            lbl_template_status.BringToFront();
+            _templateStatus = new Label { Dock = DockStyle.Fill, AutoSize = false, Height = 120, Padding = new Padding(12), ForeColor = Color.DimGray };
+            page.Controls.Add(_templateStatus);
+            _templateStatus.BringToFront();
             return page;
         }
 
@@ -599,16 +599,16 @@ namespace StockerGen.UI
             add_button("닫기", 90, (s, e) => { DialogResult = DialogResult.Cancel; Close(); });
             if (_nxMode)
             {
-                btn_generate = add_button("NX 생성", 120, (s, e) => on_generate());
-                btn_generate.Font = new Font(Font, FontStyle.Bold);
-                AcceptButton = btn_generate;
+                _btnGenerate = add_button("NX 생성", 120, (s, e) => on_generate());
+                _btnGenerate.Font = new Font(Font, FontStyle.Bold);
+                AcceptButton = _btnGenerate;
             }
             add_button("요약 보기", 100, (s, e) => show_summary());
             add_button("조건표 저장...", 120, (s, e) => save_config_dialog());
             add_button("조건표 불러오기...", 130, (s, e) => load_config_dialog());
 
-            lbl_status = new Label { AutoSize = false, Width = 420, Height = 32, TextAlign = ContentAlignment.MiddleLeft };
-            bar.Controls.Add(lbl_status);
+            _status = new Label { AutoSize = false, Width = 420, Height = 32, TextAlign = ContentAlignment.MiddleLeft };
+            bar.Controls.Add(_status);
             return bar;
         }
 
@@ -624,7 +624,7 @@ namespace StockerGen.UI
             try
             {
                 var g = _cfg.Global;
-                cbo_rack_sides.SelectedItem = g.RACK_SIDES.ToString();
+                _rackSides.SelectedItem = g.RACK_SIDES.ToString();
                 foreach (var kv in _num)
                 {
                     var nud = kv.Value;
@@ -635,21 +635,21 @@ namespace StockerGen.UI
                     kv.Value.Checked = (bool)get_field(kv.Key).GetValue(g);
                 foreach (var kv in _numEnabledBy) // 체크 해제된 항목의 치수 입력은 비활성
                     _num[kv.Key].Enabled = _bool[kv.Value].Checked;
-                uc_profiles.load_from(_cfg);
-                txt_port_type.Text = g.PORT_TYPE;
+                _profilePanel.load_from(_cfg);
+                _portType.Text = g.PORT_TYPE;
 
-                chk_door_l.Checked = _cfg.Casing.Any(r => r.Face == CasingFace.END_L && r.Type == CasingType.DOOR);
-                chk_door_r.Checked = _cfg.Casing.Any(r => r.Face == CasingFace.END_R && r.Type == CasingType.DOOR);
-                chk_top_cover.Checked = !_cfg.Casing.Any(r => r.Face == CasingFace.TOP && r.Type == CasingType.NONE);
+                _doorL.Checked = _cfg.Casing.Any(r => r.Face == CasingFace.END_L && r.Type == CasingType.DOOR);
+                _doorR.Checked = _cfg.Casing.Any(r => r.Face == CasingFace.END_R && r.Type == CasingType.DOOR);
+                _topCover.Checked = !_cfg.Casing.Any(r => r.Face == CasingFace.TOP && r.Type == CasingType.NONE);
                 _casingRows.Clear();
                 foreach (var r in _cfg.Casing.Where(r => r.Face == CasingFace.L || r.Face == CasingFace.R))
                     _casingRows.Add(CasingRow.make_from_rule(r));
 
-                txt_template_dir.Text = Options.TemplateDir;
-                txt_output_dir.Text = Options.OutputDir;
-                txt_job_name.Text = Options.JobName;
-                cbo_ref_set.Text = Options.ReferenceSet;
-                chk_cell_csys.Checked = Options.CreateCellCsys;
+                _templateDir.Text = Options.TemplateDir;
+                _outputDir.Text = Options.OutputDir;
+                _jobName.Text = Options.JobName;
+                _refSet.Text = Options.ReferenceSet;
+                _csys.Checked = Options.CreateCellCsys;
             }
             finally { _loading = false; }
 
@@ -662,7 +662,7 @@ namespace StockerGen.UI
         private void read_global()
         {
             var g = _cfg.Global;
-            if (cbo_rack_sides.SelectedItem is string sides) g.RACK_SIDES = (RackSides)Enum.Parse(typeof(RackSides), sides);
+            if (_rackSides.SelectedItem is string sides) g.RACK_SIDES = (RackSides)Enum.Parse(typeof(RackSides), sides);
             foreach (var kv in _num)
             {
                 var f = get_field(kv.Key);
@@ -671,9 +671,9 @@ namespace StockerGen.UI
             }
             foreach (var kv in _bool)
                 get_field(kv.Key).SetValue(g, kv.Value.Checked);
-            uc_profiles.save_to(_cfg);
+            _profilePanel.save_to(_cfg);
             _cfg.refresh_profiles();
-            g.PORT_TYPE = txt_port_type.Text.Trim();
+            g.PORT_TYPE = _portType.Text.Trim();
         }
 
         private void read_casing()
@@ -685,19 +685,19 @@ namespace StockerGen.UI
                 var r = row.get_rule(line++);
                 if (r != null) rules.Add(r);
             }
-            if (chk_door_l.Checked) rules.Add(new CasingRule { Face = CasingFace.END_L, Type = CasingType.DOOR, SourceLine = line++ });
-            if (chk_door_r.Checked) rules.Add(new CasingRule { Face = CasingFace.END_R, Type = CasingType.DOOR, SourceLine = line++ });
-            if (!chk_top_cover.Checked) rules.Add(new CasingRule { Face = CasingFace.TOP, Type = CasingType.NONE, SourceLine = line++ });
+            if (_doorL.Checked) rules.Add(new CasingRule { Face = CasingFace.END_L, Type = CasingType.DOOR, SourceLine = line++ });
+            if (_doorR.Checked) rules.Add(new CasingRule { Face = CasingFace.END_R, Type = CasingType.DOOR, SourceLine = line++ });
+            if (!_topCover.Checked) rules.Add(new CasingRule { Face = CasingFace.TOP, Type = CasingType.NONE, SourceLine = line++ });
             _cfg.Casing = rules;
         }
 
         private void read_run_options()
         {
-            Options.TemplateDir = txt_template_dir.Text.Trim();
-            Options.OutputDir = txt_output_dir.Text.Trim();
-            Options.JobName = txt_job_name.Text.Trim();
-            Options.ReferenceSet = string.IsNullOrWhiteSpace(cbo_ref_set.Text) ? "Entire Part" : cbo_ref_set.Text.Trim();
-            Options.CreateCellCsys = chk_cell_csys.Checked;
+            Options.TemplateDir = _templateDir.Text.Trim();
+            Options.OutputDir = _outputDir.Text.Trim();
+            Options.JobName = _jobName.Text.Trim();
+            Options.ReferenceSet = string.IsNullOrWhiteSpace(_refSet.Text) ? "Entire Part" : _refSet.Text.Trim();
+            Options.CreateCellCsys = _csys.Checked;
         }
 
         // ==================================================================
@@ -720,7 +720,7 @@ namespace StockerGen.UI
             {
                 refresh_cell_grid();
             }
-            uc_plan.Invalidate();
+            _preview.Invalidate();
             set_check_timer();
         }
 
@@ -728,7 +728,7 @@ namespace StockerGen.UI
         {
             if (_loading) return;
             read_casing();
-            uc_plan.Invalidate();
+            _preview.Invalidate();
             set_check_timer();
         }
 
@@ -748,28 +748,28 @@ namespace StockerGen.UI
         // 셀 배치
         // ==================================================================
 
-        private Side CurrentSide => rdo_side_r.Checked ? Side.R : Side.L;
+        private Side CurrentSide => _sideR.Checked ? Side.R : Side.L;
 
         private void make_cell_grid()
         {
             var g = _cfg.Global;
-            dgv_cells.SuspendLayout();
-            dgv_cells.Rows.Clear();
-            dgv_cells.Columns.Clear();
+            _cellGrid.SuspendLayout();
+            _cellGrid.Rows.Clear();
+            _cellGrid.Columns.Clear();
 
             for (int c = 1; c <= g.N_COL; c++)
-                dgv_cells.Columns.Add(new DataGridViewTextBoxColumn
+                _cellGrid.Columns.Add(new DataGridViewTextBoxColumn
                 {
                     HeaderText = c + "열", Width = 48, SortMode = DataGridViewColumnSortMode.NotSortable
                 });
 
             for (int t = g.N_TIER; t >= 1; t--)
             {
-                int r = dgv_cells.Rows.Add();
-                dgv_cells.Rows[r].HeaderCell.Value = t + "단";
-                dgv_cells.Rows[r].Tag = t;
+                int r = _cellGrid.Rows.Add();
+                _cellGrid.Rows[r].HeaderCell.Value = t + "단";
+                _cellGrid.Rows[r].Tag = t;
             }
-            dgv_cells.ResumeLayout();
+            _cellGrid.ResumeLayout();
             refresh_cell_grid();
         }
 
@@ -778,16 +778,16 @@ namespace StockerGen.UI
             var g = _cfg.Global;
 
             // 없는 쪽 랙은 고를 수 없게
-            rdo_side_l.Enabled = g.HasLeft;
-            rdo_side_r.Enabled = g.HasRight;
-            if (!g.HasLeft && rdo_side_l.Checked) rdo_side_r.Checked = true;
-            if (!g.HasRight && rdo_side_r.Checked) rdo_side_l.Checked = true;
+            _sideL.Enabled = g.HasLeft;
+            _sideR.Enabled = g.HasRight;
+            if (!g.HasLeft && _sideL.Checked) _sideR.Checked = true;
+            if (!g.HasRight && _sideR.Checked) _sideL.Checked = true;
 
             var side = CurrentSide;
-            foreach (DataGridViewRow row in dgv_cells.Rows)
+            foreach (DataGridViewRow row in _cellGrid.Rows)
             {
                 int tier = (int)row.Tag;
-                for (int c = 0; c < dgv_cells.Columns.Count; c++)
+                for (int c = 0; c < _cellGrid.Columns.Count; c++)
                 {
                     var code = _cfg.get_cell(side, tier, c + 1);
                     var off = _cfg.get_offset(side, tier, c + 1);
@@ -800,9 +800,9 @@ namespace StockerGen.UI
                         : $"{c + 1}열 {tier}단: {Palette.get_name(code)}, 오프셋 ΔX {off.DX:0.#} / ΔZ {off.DZ:0.#} mm";
                 }
             }
-            if (IsPaintMode) dgv_cells.ClearSelection();
+            if (IsPaintMode) _cellGrid.ClearSelection();
             refresh_cell_counts();
-            if (uc_rack != null) { uc_rack.Side = side; uc_rack.Invalidate(); }
+            if (_elevation != null) { _elevation.Side = side; _elevation.Invalidate(); }
         }
 
         private void refresh_cell_counts()
@@ -817,7 +817,7 @@ namespace StockerGen.UI
                     .Select(code => $"{Palette.get_name(code)} {map.Cast<CellCode>().Count(x => x == code)}");
                 parts.Add($"{side}랙: " + string.Join(" · ", counts));
             }
-            lbl_cell_counts.Text = "  " + string.Join("     ", parts);
+            _cellCounts.Text = "  " + string.Join("     ", parts);
         }
 
         private void set_cells(IEnumerable<(int tier, int col)> cells)
@@ -831,18 +831,18 @@ namespace StockerGen.UI
             }
             if (!any) return;
             refresh_cell_grid();
-            uc_plan.Invalidate();
+            _preview.Invalidate();
             set_check_timer();
         }
 
         private void set_selected_cells() =>
-            set_cells(dgv_cells.SelectedCells.Cast<DataGridViewCell>()
-                .Select(c => ((int)dgv_cells.Rows[c.RowIndex].Tag, c.ColumnIndex + 1)).ToList());
+            set_cells(_cellGrid.SelectedCells.Cast<DataGridViewCell>()
+                .Select(c => ((int)_cellGrid.Rows[c.RowIndex].Tag, c.ColumnIndex + 1)).ToList());
 
         private void set_row_cells(int rowIndex)
         {
             if (rowIndex < 0) return;
-            int tier = (int)dgv_cells.Rows[rowIndex].Tag;
+            int tier = (int)_cellGrid.Rows[rowIndex].Tag;
             set_cells(Enumerable.Range(1, _cfg.Global.N_COL).Select(c => (tier, c)).ToList());
         }
 
@@ -883,7 +883,7 @@ namespace StockerGen.UI
         // 오프셋 편집
         // ------------------------------------------------------------------
 
-        private bool IsPaintMode => rdo_mode_paint == null || rdo_mode_paint.Checked;
+        private bool IsPaintMode => _modePaint == null || _modePaint.Checked;
 
         private void on_side_changed()
         {
@@ -894,29 +894,29 @@ namespace StockerGen.UI
         private void on_mode_changed()
         {
             bool paint = IsPaintMode;
-            grp_paint.Enabled = paint;
-            grp_offset.Enabled = !paint;
-            lbl_cell_help.Text = paint
+            _paintBox.Enabled = paint;
+            _offsetBox.Enabled = !paint;
+            _cellHelp.Text = paint
                 ? "칸을 클릭하거나 드래그하면 선택한 종류로 칠해집니다. 단 머리 = 그 단 전체, 열 머리 = 그 열 전체. 표는 정면에서 본 모습입니다 (위가 최상단)."
                 : "칸을 선택하고(드래그, Ctrl+클릭 가능) ΔX/ΔZ를 넣은 뒤 '선택 칸에 적용'. 오프셋 칸은 * 표시, 오른쪽 정면도에서 실제 위치를 확인하세요. 단 경계에 걸리면 그 사이 빔은 빠집니다.";
-            dgv_cells?.ClearSelection();
+            _cellGrid?.ClearSelection();
         }
 
         private List<(int tier, int col)> get_selected_cells() =>
-            dgv_cells.SelectedCells.Cast<DataGridViewCell>()
-                .Select(c => ((int)dgv_cells.Rows[c.RowIndex].Tag, c.ColumnIndex + 1))
+            _cellGrid.SelectedCells.Cast<DataGridViewCell>()
+                .Select(c => ((int)_cellGrid.Rows[c.RowIndex].Tag, c.ColumnIndex + 1))
                 .Distinct().ToList();
 
         private void show_selected_offset()
         {
             var sel = get_selected_cells();
-            if (sel.Count == 0) { grp_offset.Text = "셀 오프셋 (mm) - 칸을 선택하세요"; return; }
+            if (sel.Count == 0) { _offsetBox.Text = "셀 오프셋 (mm) - 칸을 선택하세요"; return; }
 
             var side = CurrentSide;
             var first = _cfg.get_offset(side, sel[0].tier, sel[0].col);
-            nud_dx.Value = get_clamped(nud_dx, (decimal)(first?.DX ?? 0));
-            nud_dz.Value = get_clamped(nud_dz, (decimal)(first?.DZ ?? 0));
-            grp_offset.Text = sel.Count == 1
+            _dx.Value = get_clamped(_dx, (decimal)(first?.DX ?? 0));
+            _dz.Value = get_clamped(_dz, (decimal)(first?.DZ ?? 0));
+            _offsetBox.Text = sel.Count == 1
                 ? $"셀 오프셋 (mm) - {side}랙 {sel[0].col}열 {sel[0].tier}단"
                 : $"셀 오프셋 (mm) - {sel.Count}칸 선택 (첫 칸 값 표시)";
         }
@@ -933,22 +933,22 @@ namespace StockerGen.UI
                 _cfg.set_offset(CurrentSide, tier, col, dx, dz);
 
             refresh_cell_grid();
-            uc_plan.Invalidate();
+            _preview.Invalidate();
             set_check_timer();
         }
 
         private void select_row(int rowIndex)
         {
             if (rowIndex < 0) return;
-            dgv_cells.ClearSelection();
-            foreach (DataGridViewCell c in dgv_cells.Rows[rowIndex].Cells) c.Selected = true;
+            _cellGrid.ClearSelection();
+            foreach (DataGridViewCell c in _cellGrid.Rows[rowIndex].Cells) c.Selected = true;
         }
 
         private void select_column(int colIndex)
         {
             if (colIndex < 0) return;
-            dgv_cells.ClearSelection();
-            foreach (DataGridViewRow r in dgv_cells.Rows) r.Cells[colIndex].Selected = true;
+            _cellGrid.ClearSelection();
+            foreach (DataGridViewRow r in _cellGrid.Rows) r.Cells[colIndex].Selected = true;
         }
 
         private static decimal get_clamped(NumericUpDown n, decimal v) => Math.Max(n.Minimum, Math.Min(n.Maximum, v));
@@ -999,12 +999,12 @@ namespace StockerGen.UI
         private void chk_all()
         {
             read_run_options();
-            lst_messages.BeginUpdate();
-            lst_messages.Items.Clear();
+            _messages.BeginUpdate();
+            _messages.Items.Clear();
 
             var res = ConfigValidator.chk_config(_cfg);
-            foreach (var e in res.Errors) lst_messages.Items.Add("[오류] " + e);
-            foreach (var w in res.Warnings) lst_messages.Items.Add("[경고] " + w);
+            foreach (var e in res.Errors) _messages.Items.Add("[오류] " + e);
+            foreach (var w in res.Warnings) _messages.Items.Add("[경고] " + w);
 
             LayoutResult layout = null;
             int warnCount = res.Warnings.Count;
@@ -1012,7 +1012,7 @@ namespace StockerGen.UI
             {
                 var builder = new LayoutBuilder(_cfg);
                 layout = builder.make_layout();
-                foreach (var w in builder.Warnings) lst_messages.Items.Add("[경고] " + w);
+                foreach (var w in builder.Warnings) _messages.Items.Add("[경고] " + w);
                 warnCount += builder.Warnings.Count;
             }
 
@@ -1021,39 +1021,39 @@ namespace StockerGen.UI
                 ? Templates.All
                 : layout.DistinctVariants.Select(v => v.Template).Concat(new[] { Templates.Assy, Templates.Layout }).Distinct().ToArray();
             var missingTemplates = Options.get_missing_templates(needed);
-            lbl_template_status.Text = missingTemplates.Count == 0
+            _templateStatus.Text = missingTemplates.Count == 0
                 ? $"템플릿 확인 완료: 필요한 {needed.Length}종이 모두 있습니다."
                 : $"템플릿 폴더에 없는 파일 ({missingTemplates.Count}):\n" + string.Join(", ", missingTemplates.Select(t => t + ".prt"));
-            lbl_template_status.ForeColor = missingTemplates.Count == 0 ? Color.DarkGreen : Color.Firebrick;
+            _templateStatus.ForeColor = missingTemplates.Count == 0 ? Color.DarkGreen : Color.Firebrick;
 
             bool outputOk = !string.IsNullOrWhiteSpace(Options.OutputDir);
             if (_nxMode)
             {
-                if (missingTemplates.Count > 0) lst_messages.Items.Add($"[오류] 템플릿 {missingTemplates.Count}종이 없습니다. '5. 실행 설정' 탭을 확인하세요.");
-                if (!outputOk) lst_messages.Items.Add("[오류] 결과 폴더를 지정하세요. '5. 실행 설정' 탭.");
+                if (missingTemplates.Count > 0) _messages.Items.Add($"[오류] 템플릿 {missingTemplates.Count}종이 없습니다. '5. 실행 설정' 탭을 확인하세요.");
+                if (!outputOk) _messages.Items.Add("[오류] 결과 폴더를 지정하세요. '5. 실행 설정' 탭.");
             }
 
-            if (lst_messages.Items.Count == 0) lst_messages.Items.Add("문제 없음");
-            lst_messages.EndUpdate();
+            if (_messages.Items.Count == 0) _messages.Items.Add("문제 없음");
+            _messages.EndUpdate();
 
             int errCount = res.Errors.Count + (_nxMode ? (missingTemplates.Count > 0 ? 1 : 0) + (outputOk ? 0 : 1) : 0);
-            lbl_status.Text = layout == null
+            _status.Text = layout == null
                 ? $"오류 {errCount} · 경고 {warnCount}"
                 : $"오류 {errCount} · 경고 {warnCount} · 컴포넌트 {layout.Placements.Count} · 고유 파트 {layout.DistinctVariants.Count()}";
-            lbl_status.ForeColor = errCount > 0 ? Color.Firebrick : Color.Black;
+            _status.ForeColor = errCount > 0 ? Color.Firebrick : Color.Black;
 
-            if (btn_generate != null) btn_generate.Enabled = errCount == 0;
-            uc_plan.Invalidate();
-            uc_plan.LayoutData = layout;
-            uc_plan.Invalidate();
-            uc_profiles.refresh_info(_cfg);
-            uc_face.Config = _cfg;
-            uc_face.LayoutData = layout;
-            uc_face.Invalidate();
-            uc_rack.Config = _cfg;
-            uc_rack.LayoutData = layout;
-            uc_rack.Side = CurrentSide;
-            uc_rack.Invalidate();
+            if (_btnGenerate != null) _btnGenerate.Enabled = errCount == 0;
+            _preview.Invalidate();
+            _preview.LayoutData = layout;
+            _preview.Invalidate();
+            _profilePanel.refresh_info(_cfg);
+            _facePreview.Config = _cfg;
+            _facePreview.LayoutData = layout;
+            _facePreview.Invalidate();
+            _elevation.Config = _cfg;
+            _elevation.LayoutData = layout;
+            _elevation.Side = CurrentSide;
+            _elevation.Invalidate();
         }
 
         // ==================================================================
@@ -1066,7 +1066,7 @@ namespace StockerGen.UI
             read_global();
             read_casing();
             chk_all();
-            if (!btn_generate.Enabled) return;
+            if (!_btnGenerate.Enabled) return;
 
             var g = _cfg.Global;
             var msg = $"다음 조건으로 NX 모델을 생성합니다.\n\n" +
@@ -1094,8 +1094,8 @@ namespace StockerGen.UI
                 var cfg = ConfigLoader.load_config(dlg.SelectedPath);
                 cfg.set_cell_map_size();
                 _cfg = cfg;
-                uc_plan.Config = _cfg;
-                uc_rack.Config = _cfg;
+                _preview.Config = _cfg;
+                _elevation.Config = _cfg;
                 Options.LastInputDir = dlg.SelectedPath;
                 load_controls();
             }
