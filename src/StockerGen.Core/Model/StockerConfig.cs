@@ -42,7 +42,11 @@ namespace StockerGen.Core.Model
         public double L_END_L = 1200;
         public double L_END_R = 1200;
         public RackSides RACK_SIDES = RackSides.LR;
-        public string PROFILE_COL = "60x60";
+        // ---- 프로파일 지정 (PROFILE.csv의 NAME). 비우면 기본값/앞·뒤 설정 ----
+        public string PRF_L_COL_F = "", PRF_L_COL_B = "", PRF_L_COL_END = "";
+        public string PRF_L_BEAM_F = "", PRF_L_BEAM_B = "", PRF_L_BEAM_BOTTOM = "", PRF_L_BEAM_TOP = "";
+        public string PRF_R_COL_F = "", PRF_R_COL_B = "", PRF_R_COL_END = "";
+        public string PRF_R_BEAM_F = "", PRF_R_BEAM_B = "", PRF_R_BEAM_BOTTOM = "", PRF_R_BEAM_TOP = "";
         public string PORT_TYPE = "OHT";
 
         /// <summary>외장 개구부 테두리 여유.</summary>
@@ -95,8 +99,15 @@ namespace StockerGen.Core.Model
         public double TotalLength => XMax - XMin;
         public bool HasLeft => RACK_SIDES == RackSides.L || RACK_SIDES == RackSides.LR;
         public bool HasRight => RACK_SIDES == RackSides.R || RACK_SIDES == RackSides.LR;
-        public double YMin => HasLeft ? -(W_AISLE / 2 + D_RACK) : -W_AISLE / 2;
-        public double YMax => HasRight ? (W_AISLE / 2 + D_RACK) : W_AISLE / 2;
+        /// <summary>
+        /// 뒤 기둥이 랙 뒷면 밖으로 튀어나온 만큼 외장 면을 바깥으로 민다 (프로파일 D / 2).
+        /// StockerConfig.ResolveProfiles()가 채운다. CSV에 저장하지 않는 계산값이라 속성으로 둔다.
+        /// </summary>
+        public double CasingGapL { get; set; }
+        public double CasingGapR { get; set; }
+
+        public double YMin => HasLeft ? -(W_AISLE / 2 + D_RACK + CasingGapL) : -W_AISLE / 2;
+        public double YMax => HasRight ? (W_AISLE / 2 + D_RACK + CasingGapR) : W_AISLE / 2;
         public double TotalWidth => YMax - YMin;
 
         public double RackTopZ => H_BASE + N_TIER * P_TIER;
@@ -166,6 +177,68 @@ namespace StockerGen.Core.Model
 
         /// <summary>오프셋이 있는 셀만 들어 있다.</summary>
         public List<CellOffset> Offsets = new List<CellOffset>();
+
+        /// <summary>프로파일 목록 (PROFILE.csv). 비어 있으면 기본 프로파일을 쓴다.</summary>
+        public List<ProfileSpec> Profiles = ProfileDefaults.Create();
+
+        public ProfileSpec FindProfile(string name) =>
+            Profiles.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
+
+        /// <summary>위치에 지정된 프로파일 이름 (GLOBAL의 PRF_* 값, 공백이면 "").</summary>
+        public string AssignedName(Side side, ProfilePos pos) =>
+            (typeof(GlobalParams).GetField(ProfileDefaults.Key(side, pos))?.GetValue(Global) as string ?? "").Trim();
+
+        public void Assign(Side side, ProfilePos pos, string name) =>
+            typeof(GlobalParams).GetField(ProfileDefaults.Key(side, pos))?.SetValue(Global, name ?? "");
+
+        /// <summary>그 위치의 앞/뒤 기본 → 종류의 첫 프로파일 순으로 찾는다. 못 찾으면 null.</summary>
+        private ProfileSpec Resolve(Side side, ProfilePos specific, ProfilePos general, ProfileKind kind)
+        {
+            foreach (var pos in new[] { specific, general })
+            {
+                var n = AssignedName(side, pos);
+                if (n.Length == 0) continue;
+                var p = FindProfile(n);
+                if (p != null && p.Kind == kind) return p;
+            }
+            return Profiles.FirstOrDefault(p => p.Kind == kind);
+        }
+
+        /// <summary>열 선 line(0..N_COL)의 앞/뒤 기둥 프로파일.</summary>
+        public ProfileSpec ColumnProfile(Side side, int line, bool front)
+        {
+            var general = front ? ProfilePos.COL_F : ProfilePos.COL_B;
+            bool end = line == 0 || line == Global.N_COL;
+            return Resolve(side, end ? ProfilePos.COL_END : general, general, ProfileKind.COL);
+        }
+
+        /// <summary>빔 단 level(1..N_TIER+1)의 앞/뒤 빔 프로파일.</summary>
+        public ProfileSpec BeamProfile(Side side, int level, bool front)
+        {
+            var general = front ? ProfilePos.BEAM_F : ProfilePos.BEAM_B;
+            var specific = level == 1 ? ProfilePos.BEAM_BOTTOM : level == Global.N_TIER + 1 ? ProfilePos.BEAM_TOP : general;
+            return Resolve(side, specific, general, ProfileKind.BEAM);
+        }
+
+        /// <summary>열 선 line 기둥 폭(X). 앞·뒤 중 큰 값.</summary>
+        public double ColumnW(Side side, int line) =>
+            Math.Max(ColumnProfile(side, line, true)?.W ?? 0, ColumnProfile(side, line, false)?.W ?? 0);
+
+        /// <summary>앞(front) 또는 뒤 기둥의 최대 깊이(Y).</summary>
+        public double MaxColumnD(Side side, bool front) =>
+            Enumerable.Range(0, Math.Max(Global.N_COL, 0) + 1).Select(i => ColumnProfile(side, i, front)?.D ?? 0).DefaultIfEmpty(0).Max();
+
+        /// <summary>남는 크레인 통로 폭 = 통로 폭 - 양쪽 앞 기둥이 튀어나온 만큼.</summary>
+        public double ClearAisle =>
+            Global.W_AISLE - (Global.HasLeft ? MaxColumnD(Side.L, true) / 2 : 0) - (Global.HasRight ? MaxColumnD(Side.R, true) / 2 : 0);
+
+        /// <summary>외장 간격(뒤 기둥 돌출)을 계산해 GlobalParams에 넣는다. 배치 계산·미리보기 전에 부른다.</summary>
+        public void ResolveProfiles()
+        {
+            if (Profiles == null || Profiles.Count == 0) Profiles = ProfileDefaults.Create();
+            Global.CasingGapL = Global.HasLeft ? MaxColumnD(Side.L, false) / 2 : 0;
+            Global.CasingGapR = Global.HasRight ? MaxColumnD(Side.R, false) / 2 : 0;
+        }
 
         public CellOffset GetOffset(Side side, int tier, int col) =>
             Offsets.LastOrDefault(o => o.Side == side && o.Tier == tier && o.Col == col);

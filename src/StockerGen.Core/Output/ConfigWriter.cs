@@ -21,6 +21,19 @@ namespace StockerGen.Core.Output
             WriteCellMap(cfg, Path.Combine(dir, ConfigLoader.CellMapFile));
             WriteCasing(cfg, Path.Combine(dir, ConfigLoader.CasingFile));
             WriteOffsets(cfg, Path.Combine(dir, ConfigLoader.OffsetFile));
+            WriteProfiles(cfg, Path.Combine(dir, ConfigLoader.ProfileFile));
+        }
+
+        private static void WriteProfiles(StockerConfig cfg, string path)
+        {
+            var ci = CultureInfo.InvariantCulture;
+            var sb = new StringBuilder();
+            sb.AppendLine("# 프로파일 목록. KIND = COL(기둥) / BEAM(빔). TEMPLATE = 템플릿 폴더의 파트 이름(.prt 제외).");
+            sb.AppendLine("# 기둥: W = 열 방향 폭, D = 깊이 방향 폭 (원점 = 단면 중심). 빔: D = 깊이 방향 폭, H = 단면 높이 (윗면 = 단 바닥).");
+            sb.AppendLine("NAME,KIND,TEMPLATE,W,D,H");
+            foreach (var p in cfg.Profiles)
+                sb.AppendLine(string.Format(ci, "{0},{1},{2},{3:0.###},{4:0.###},{5:0.###}", p.Name, p.Kind, p.Template, p.W, p.D, p.H));
+            File.WriteAllText(path, sb.ToString(), Utf8Bom);
         }
 
         private static void WriteOffsets(StockerConfig cfg, string path)

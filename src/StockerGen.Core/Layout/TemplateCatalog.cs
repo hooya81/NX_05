@@ -91,12 +91,12 @@ namespace StockerGen.Core.Layout
             T(Templates.Layout, "레이아웃 파트 (상위 변수와 셀 CSYS는 생성 프로그램이 만든다)");
 
             // ---- 랙 프레임 ----
-            var col = T(Templates.Column, "기둥. 원점 = 기둥 하단 중심");
-            col.Inputs.AddRange(new[] { L("L_COL", 4500), S("PROFILE", "60x60") });
+            var col = T(Templates.Column, "기본 기둥(COL_STD). 원점 = 기둥 하단 중심. 다른 프로파일은 이 파일을 복사해 단면만 바꾼다");
+            col.Inputs.Add(L("L_COL", 4500));
             col.Internal.Add(L("COL_W", 60));
             col.Boxes.Add(new BoxSpec("COLUMN", "-COL_W/2", "-COL_W/2", "0", "COL_W", "COL_W", "L_COL"));
 
-            var beam = T(Templates.Beam, "가로 빔. 원점 = 빔 좌측 끝, 윗면이 단 바닥 높이");
+            var beam = T(Templates.Beam, "기본 빔(BEAM_STD). 원점 = 빔 좌측 끝, 윗면이 단 바닥 높이. 다른 프로파일은 이 파일을 복사해 단면만 바꾼다");
             beam.Inputs.Add(L("L_BEAM", 500));
             beam.Internal.AddRange(new[] { L("BEAM_D", 40), L("BEAM_H", 40) });
             beam.Boxes.Add(new BoxSpec("BEAM", "0", "-BEAM_D/2", "-BEAM_H", "L_BEAM", "BEAM_D", "BEAM_H"));
@@ -255,7 +255,7 @@ namespace StockerGen.Core.Layout
                 foreach (var v in layout.DistinctVariants)
                 {
                     var t = Get(v.Template);
-                    if (t == null) continue;
+                    if (t == null) continue; // 사용자가 만든 프로파일 템플릿 (L_COL / L_BEAM만 받음)
                     var inputs = new HashSet<string>(t.Inputs.Select(e => e.Name), StringComparer.OrdinalIgnoreCase);
                     foreach (var key in v.Params.Keys)
                         if (!inputs.Contains(key))

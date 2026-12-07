@@ -1,0 +1,8 @@
+# 프로파일 목록. KIND = COL(기둥) / BEAM(빔). TEMPLATE = 템플릿 폴더의 파트 이름(.prt 제외).
+# 기둥: W = 열 방향 폭, D = 깊이 방향 폭 (원점 = 단면 중심). 빔: D = 깊이 방향 폭, H = 단면 높이 (윗면 = 단 바닥).
+# 예시 값이다. 실제 프로파일 규격과 템플릿 파일 이름으로 바꿀 것.
+NAME,KIND,TEMPLATE,W,D,H
+AL60,COL,T_COLUMN,60,60,0
+AL80,COL,T_COLUMN_AL80,80,80,0
+B40,BEAM,T_BEAM,0,40,40
+B60,BEAM,T_BEAM_B60,0,60,60

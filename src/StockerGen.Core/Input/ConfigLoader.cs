@@ -18,6 +18,7 @@ namespace StockerGen.Core.Input
         public const string CellMapFile = "CELL_MAP.csv";
         public const string CasingFile = "CASING.csv";
         public const string OffsetFile = "CELL_OFFSET.csv";
+        public const string ProfileFile = "PROFILE.csv";
 
         public static StockerConfig Load(string inputDir)
         {
@@ -39,7 +40,11 @@ namespace StockerGen.Core.Input
             var offsetPath = Path.Combine(inputDir, OffsetFile);
             if (File.Exists(offsetPath)) LoadOffsets(offsetPath, cfg, errors);
 
+            var profilePath = Path.Combine(inputDir, ProfileFile);
+            if (File.Exists(profilePath)) LoadProfiles(profilePath, cfg, errors);
+
             if (errors.Count > 0) throw new ConfigException(errors);
+            cfg.ResolveProfiles();
             return cfg;
         }
 
@@ -64,6 +69,7 @@ namespace StockerGen.Core.Input
                     foreach (var t in targets) SetField(fields[t], g, value, r.Line, t, errors);
                     continue;
                 }
+                if (ObsoleteKeys.Contains(name)) continue; // 더 이상 쓰지 않는 키
                 if (!fields.TryGetValue(name, out var field))
                 {
                     g.Extra[name] = value;
@@ -72,6 +78,9 @@ namespace StockerGen.Core.Input
                 SetField(field, g, value, r.Line, name, errors);
             }
         }
+
+        /// <summary>이전 버전에서 쓰던 키. 읽을 때 버린다 (PROFILE_COL → PROFILE.csv + PRF_* 로 대체).</summary>
+        private static readonly HashSet<string> ObsoleteKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "PROFILE_COL" };
 
         private static readonly Dictionary<string, string[]> LegacyKeys = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
@@ -221,6 +230,30 @@ namespace StockerGen.Core.Input
                 var o = cfg.GetOffset(side, tier, col);
                 if (o != null) o.SourceLine = r.Line;
             }
+        }
+
+        // ---------------- PROFILE ----------------
+
+        private static void LoadProfiles(string path, StockerConfig cfg, List<string> errors)
+        {
+            var list = new List<ProfileSpec>();
+            foreach (var r in CsvReader.Read(path, out _))
+            {
+                var p = new ProfileSpec { Name = (r.Get("NAME") ?? "").Trim(), Template = (r.Get("TEMPLATE") ?? "").Trim(), SourceLine = r.Line };
+                if (p.Name.Length == 0) continue;
+                if (!Enum.TryParse(r.Get("KIND"), true, out p.Kind))
+                {
+                    errors.Add($"{ProfileFile} {r.Line}행: KIND '{r.Get("KIND")}'는 COL 또는 BEAM이어야 합니다.");
+                    continue;
+                }
+                if (!TryDouble(r.Get("W"), out p.W) || !TryDouble(r.Get("D"), out p.D) || !TryDouble(r.Get("H"), out p.H))
+                {
+                    errors.Add($"{ProfileFile} {r.Line}행: W, D, H는 숫자(mm)여야 합니다.");
+                    continue;
+                }
+                list.Add(p);
+            }
+            if (list.Count > 0) cfg.Profiles = list;
         }
 
         private static bool TryDouble(string s, out double v)

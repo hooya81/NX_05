@@ -38,7 +38,8 @@ namespace StockerGen.UI
         // 기본 치수 탭
         private readonly Dictionary<string, NumericUpDown> _num = new Dictionary<string, NumericUpDown>(StringComparer.OrdinalIgnoreCase);
         private ComboBox _rackSides;
-        private TextBox _profile, _portType;
+        private TextBox _portType;
+        private ProfilePanel _profilePanel;
         private PlanPreview _preview;
 
         // 셀 배치 탭
@@ -153,6 +154,7 @@ namespace StockerGen.UI
 
             var tabs = new TabControl { Dock = DockStyle.Fill };
             tabs.TabPages.Add(BuildBasicTab());
+            tabs.TabPages.Add(BuildProfileTab());
             tabs.TabPages.Add(BuildCellTab());
             tabs.TabPages.Add(BuildCasingTab());
             tabs.TabPages.Add(BuildRunTab());
@@ -210,9 +212,6 @@ namespace StockerGen.UI
                 AddRow(f.Label, nud, f.Unit);
             }
 
-            _profile = new TextBox();
-            _profile.TextChanged += (s, e) => OnGlobalChanged();
-            AddRow("기둥 프로파일", _profile, "");
 
             _portType = new TextBox();
             _portType.TextChanged += (s, e) => OnGlobalChanged();
@@ -228,9 +227,25 @@ namespace StockerGen.UI
             return page;
         }
 
+        private TabPage BuildProfileTab()
+        {
+            var page = new TabPage("2. 프로파일");
+            _profilePanel = new ProfilePanel { TemplateDir = () => _templateDir?.Text.Trim() };
+            _profilePanel.Changed += (s, e) =>
+            {
+                if (_loading) return;
+                _profilePanel.WriteTo(_cfg);
+                _cfg.ResolveProfiles();
+                _preview.Invalidate();
+                ScheduleRevalidate();
+            };
+            page.Controls.Add(_profilePanel);
+            return page;
+        }
+
         private TabPage BuildCellTab()
         {
-            var page = new TabPage("2. 셀 배치");
+            var page = new TabPage("3. 셀 배치");
 
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 136, Padding = new Padding(4), WrapContents = true };
 
@@ -339,7 +354,7 @@ namespace StockerGen.UI
 
         private TabPage BuildCasingTab()
         {
-            var page = new TabPage("3. 외장");
+            var page = new TabPage("4. 외장");
 
             var top = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 44, Padding = new Padding(4) };
             _doorL = new CheckBox { Text = "좌측 끝면(END_L) 도어", AutoSize = true, Margin = new Padding(4, 10, 16, 4) };
@@ -514,7 +529,7 @@ namespace StockerGen.UI
 
         private TabPage BuildRunTab()
         {
-            var page = new TabPage("4. 실행 설정");
+            var page = new TabPage("5. 실행 설정");
             var grid = new TableLayoutPanel { Dock = DockStyle.Top, ColumnCount = 3, Padding = new Padding(8), AutoSize = true };
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 170));
             grid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -620,7 +635,7 @@ namespace StockerGen.UI
                     kv.Value.Checked = (bool)GField(kv.Key).GetValue(g);
                 foreach (var kv in _numEnabledBy) // 체크 해제된 항목의 치수 입력은 비활성
                     _num[kv.Key].Enabled = _bool[kv.Value].Checked;
-                _profile.Text = g.PROFILE_COL;
+                _profilePanel.LoadFrom(_cfg);
                 _portType.Text = g.PORT_TYPE;
 
                 _doorL.Checked = _cfg.Casing.Any(r => r.Face == CasingFace.END_L && r.Type == CasingType.DOOR);
@@ -656,7 +671,8 @@ namespace StockerGen.UI
             }
             foreach (var kv in _bool)
                 GField(kv.Key).SetValue(g, kv.Value.Checked);
-            g.PROFILE_COL = _profile.Text.Trim();
+            _profilePanel.WriteTo(_cfg);
+            _cfg.ResolveProfiles();
             g.PORT_TYPE = _portType.Text.Trim();
         }
 
@@ -1013,8 +1029,8 @@ namespace StockerGen.UI
             bool outputOk = !string.IsNullOrWhiteSpace(Options.OutputDir);
             if (_nxMode)
             {
-                if (missingTemplates.Count > 0) _messages.Items.Add($"[오류] 템플릿 {missingTemplates.Count}종이 없습니다. '4. 실행 설정' 탭을 확인하세요.");
-                if (!outputOk) _messages.Items.Add("[오류] 결과 폴더를 지정하세요. '4. 실행 설정' 탭.");
+                if (missingTemplates.Count > 0) _messages.Items.Add($"[오류] 템플릿 {missingTemplates.Count}종이 없습니다. '5. 실행 설정' 탭을 확인하세요.");
+                if (!outputOk) _messages.Items.Add("[오류] 결과 폴더를 지정하세요. '5. 실행 설정' 탭.");
             }
 
             if (_messages.Items.Count == 0) _messages.Items.Add("문제 없음");
@@ -1030,6 +1046,7 @@ namespace StockerGen.UI
             _preview.Invalidate();
             _preview.LayoutData = layout;
             _preview.Invalidate();
+            _profilePanel.UpdateInfo(_cfg);
             _facePreview.Config = _cfg;
             _facePreview.LayoutData = layout;
             _facePreview.Invalidate();

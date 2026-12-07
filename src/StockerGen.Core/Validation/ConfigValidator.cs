@@ -59,6 +59,8 @@ namespace StockerGen.Core.Validation
             if ((g.COVER_SKIRT_END ? g.H_SKIRT_END : 0) + (g.COVER_TRIM_END ? g.H_TRIM_END : 0) >= g.RackHeight)
                 res.Errors.Add("끝면 스커트 + 트림 높이가 전체 높이 이상입니다.");
 
+            ValidateProfiles(cfg, res);
+
             if (!res.Ok) return res; // 이후 검사는 기본 치수가 유효해야 의미가 있다
 
             // 붙박이장: 켰는데 여유가 0이면 안내 (면별)
@@ -150,6 +152,48 @@ namespace StockerGen.Core.Validation
 
             ValidateOffsets(cfg, res);
             return res;
+        }
+
+        private static void ValidateProfiles(StockerConfig cfg, Result res)
+        {
+            var g = cfg.Global;
+            cfg.ResolveProfiles();
+            string at(ProfileSpec p) => p.SourceLine > 0 ? $"PROFILE.csv {p.SourceLine}행 {p.Name}" : $"프로파일 {p.Name}";
+
+            foreach (var dup in cfg.Profiles.GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Where(x => x.Count() > 1))
+                res.Errors.Add($"프로파일 이름 {dup.Key}가 중복됩니다.");
+            foreach (var p in cfg.Profiles)
+            {
+                if (string.IsNullOrWhiteSpace(p.Template)) res.Errors.Add($"{at(p)}: 템플릿 파일 이름(TEMPLATE)이 비어 있습니다.");
+                if (p.Kind == ProfileKind.COL && (p.W <= 0 || p.D <= 0)) res.Errors.Add($"{at(p)}: 기둥 프로파일은 W, D가 0보다 커야 합니다.");
+                if (p.Kind == ProfileKind.BEAM && (p.D <= 0 || p.H <= 0)) res.Errors.Add($"{at(p)}: 빔 프로파일은 D, H가 0보다 커야 합니다.");
+                if (p.Kind == ProfileKind.BEAM && p.H >= g.P_TIER) res.Warnings.Add($"{at(p)}: 빔 높이 H({p.H})가 단 피치({g.P_TIER}) 이상입니다.");
+            }
+            if (!cfg.Profiles.Any(p => p.Kind == ProfileKind.COL)) res.Errors.Add("기둥(COL) 프로파일이 하나도 없습니다.");
+            if (!cfg.Profiles.Any(p => p.Kind == ProfileKind.BEAM)) res.Errors.Add("빔(BEAM) 프로파일이 하나도 없습니다.");
+
+            foreach (var side in new[] { Side.L, Side.R })
+            foreach (ProfilePos pos in Enum.GetValues(typeof(ProfilePos)))
+            {
+                var name = cfg.AssignedName(side, pos);
+                if (name.Length == 0) continue;
+                var p = cfg.FindProfile(name);
+                if (p == null) res.Errors.Add($"{side}랙 {ProfileDefaults.Label(pos)}: 프로파일 '{name}'이(가) 목록에 없습니다.");
+                else if (p.Kind != ProfileDefaults.KindOf(pos)) res.Errors.Add($"{side}랙 {ProfileDefaults.Label(pos)}: '{name}'은(는) {p.Kind} 프로파일이라 쓸 수 없습니다.");
+            }
+            if (!res.Ok || g.N_COL < 1 || g.N_TIER < 1) return;
+
+            // 프로파일 크기가 다른 부품에 주는 영향
+            foreach (var side in new[] { Side.L, Side.R })
+            {
+                if (side == Side.L ? !g.HasLeft : !g.HasRight) continue;
+                double minW = Enumerable.Range(1, g.N_COL).Min(c => g.P_COL - cfg.ColumnW(side, c - 1) / 2 - cfg.ColumnW(side, c) / 2);
+                if (minW <= 0) res.Errors.Add($"{side}랙: 기둥 폭 때문에 셀 안쪽 폭이 0 이하가 됩니다 (열 피치 {g.P_COL}).");
+                double depth = g.D_RACK - cfg.MaxColumnD(side, true) / 2 - cfg.MaxColumnD(side, false) / 2;
+                if (depth <= 0) res.Errors.Add($"{side}랙: 앞·뒤 기둥 깊이 때문에 셀 안쪽 깊이가 0 이하가 됩니다 (랙 깊이 {g.D_RACK}).");
+            }
+            if (cfg.ClearAisle <= 0)
+                res.Errors.Add($"앞 기둥이 통로로 튀어나와 남는 크레인 통로 폭이 0 이하입니다 (통로 {g.W_AISLE}, 남는 폭 {cfg.ClearAisle:0}).");
         }
 
         private static void ValidateOffsets(StockerConfig cfg, Result res)

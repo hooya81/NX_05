@@ -28,6 +28,7 @@ namespace StockerGen.Core.Layout
         {
             _cfg = cfg;
             _g = cfg.Global;
+            _cfg.ResolveProfiles(); // 외장 간격(뒤 기둥 돌출) 계산
         }
 
         public LayoutResult Build()
@@ -64,7 +65,7 @@ namespace StockerGen.Core.Layout
             Num("L_TOTAL", _g.TotalLength);
             Num("W_TOTAL", _g.TotalWidth);
             Str("RACK_SIDES", _g.RACK_SIDES.ToString());
-            Str("PROFILE_COL", _g.PROFILE_COL);
+            Num("W_AISLE_CLEAR", _cfg.ClearAisle);
         }
 
         // ------------------------------------------------------------------
@@ -88,52 +89,68 @@ namespace StockerGen.Core.Layout
             var rot = SideRot(s);
             string sd = s.ToString();
 
-            // 기둥: 열 선마다 앞·뒤 2개
-            var column = new Variant(Templates.Column, new Dictionary<string, object>
-            {
-                ["L_COL"] = _g.RackHeight,
-                ["PROFILE"] = _g.PROFILE_COL
-            });
+            // 기둥: 열 선마다 앞·뒤 2개. 프로파일(템플릿)은 위치별 지정, 길이만 바꾼다
             for (int i = 0; i <= _g.N_COL; i++)
             {
-                Add(grp, $"{sd}_COL_F_{i:00}", column, new Vec3(ColX(i), FrontY(s), 0), rot);
-                Add(grp, $"{sd}_COL_B_{i:00}", column, new Vec3(ColX(i), BackY(s), 0), rot);
+                foreach (var front in new[] { true, false })
+                {
+                    var prof = _cfg.ColumnProfile(s, i, front);
+                    var column = new Variant(prof.Template, new Dictionary<string, object> { ["L_COL"] = _g.RackHeight });
+                    Add(grp, $"{sd}_COL_{(front ? "F" : "B")}_{i:00}", column, new Vec3(ColX(i), front ? FrontY(s) : BackY(s), 0), rot);
+                }
             }
 
-            // 가로 빔: 각 단 바닥 + 최상단 위, bay마다 앞·뒤
+            // 가로 빔: 각 단 바닥 + 최상단 위, bay마다 앞·뒤. 양쪽 기둥 폭의 절반씩 짧아진다
             // 오프셋 셀이 단 경계에 걸리면 그 사이 빔은 만들지 않는다
             var removed = CellGeometry.RemovedBeams(_cfg, s);
             if (removed.Count > 0)
                 Warnings.Add($"{sd}랙: 셀 오프셋 때문에 가로 빔 {removed.Count * 2}개(앞·뒤)를 만들지 않습니다 - " +
                              string.Join(", ", removed.OrderBy(r => r.level).ThenBy(r => r.bay).Select(r => $"{r.bay}열 {r.level}단 바닥")));
 
-            var beam = new Variant(Templates.Beam, new Dictionary<string, object> { ["L_BEAM"] = _g.P_COL });
             for (int t = 1; t <= _g.N_TIER + 1; t++)
             for (int c = 1; c <= _g.N_COL; c++)
             {
                 if (removed.Contains((c, t))) continue;
-                double x = BayOriginX(s, c), z = TierZ(t);
-                Add(grp, $"{sd}_BEAM_F_C{c:00}_T{t:00}", beam, new Vec3(x, FrontY(s), z), rot);
-                Add(grp, $"{sd}_BEAM_B_C{c:00}_T{t:00}", beam, new Vec3(x, BackY(s), z), rot);
+                foreach (var front in new[] { true, false })
+                {
+                    double wl = _cfg.ColumnProfile(s, c - 1, front)?.W ?? 0;
+                    double wr = _cfg.ColumnProfile(s, c, front)?.W ?? 0;
+                    double len = _g.P_COL - wl / 2 - wr / 2;
+                    var prof = _cfg.BeamProfile(s, t, front);
+                    var beam = new Variant(prof.Template, new Dictionary<string, object> { ["L_BEAM"] = len });
+                    // 좌측 랙: 원점 = 빔 왼쪽 끝, 우측 랙(180°): 원점 = 빔 오른쪽 끝
+                    double x = s == Side.L ? ColX(c - 1) + wl / 2 : ColX(c) - wr / 2;
+                    Add(grp, $"{sd}_BEAM_{(front ? "F" : "B")}_C{c:00}_T{t:00}", beam, new Vec3(x, front ? FrontY(s) : BackY(s), TierZ(t)), rot);
+                }
             }
 
             // 셀 모듈 + 셀 기준 CSYS
             for (int t = 1; t <= _g.N_TIER; t++)
             for (int c = 1; c <= _g.N_COL; c++)
             {
+                // 셀 안쪽 크기: 양옆 기둥 폭의 절반, 앞·뒤 기둥 깊이의 절반씩 줄어든다
+                double wl = _cfg.ColumnW(s, c - 1), wr = _cfg.ColumnW(s, c);
+                double dF = Math.Max(_cfg.ColumnProfile(s, c - 1, true)?.D ?? 0, _cfg.ColumnProfile(s, c, true)?.D ?? 0);
+                double dB = Math.Max(_cfg.ColumnProfile(s, c - 1, false)?.D ?? 0, _cfg.ColumnProfile(s, c, false)?.D ?? 0);
+                double wCell = _g.P_COL - wl / 2 - wr / 2;
+                double dCell = _g.D_RACK - dF / 2 - dB / 2;
+
                 // 오프셋: 전역 X(열 번호 증가 방향), Z(위). 좌·우 랙 모두 같은 의미
+                // 원점 = 셀 좌하단 통로 쪽. 우측 랙(180°)은 bay 오른쪽 끝이 원점
                 var off = _cfg.GetOffset(s, t, c);
-                var origin = new Vec3(BayOriginX(s, c) + (off?.DX ?? 0), FrontY(s), TierZ(t) + (off?.DZ ?? 0));
+                double x0 = s == Side.L ? ColX(c - 1) + wl / 2 : ColX(c) - wr / 2;
+                double y0 = s == Side.L ? FrontY(s) - dF / 2 : FrontY(s) + dF / 2;
+                var origin = new Vec3(x0 + (off?.DX ?? 0), y0, TierZ(t) + (off?.DZ ?? 0));
                 string tag = $"{sd}_C{c:00}_T{t:00}";
 
                 _r.Frames.Add(new Frame { Name = "CSYS_" + tag, Origin = origin, Orientation = rot });
-                Add(grp, "CELL_" + tag, CellVariant(_cfg.GetCell(s, t, c)), origin, rot);
+                Add(grp, "CELL_" + tag, CellVariant(_cfg.GetCell(s, t, c), wCell, dCell), origin, rot);
             }
         }
 
-        private Variant CellVariant(CellCode code)
+        private Variant CellVariant(CellCode code, double wCell, double dCell)
         {
-            var p = new Dictionary<string, object> { ["W_CELL"] = _g.P_COL, ["D_CELL"] = _g.D_RACK };
+            var p = new Dictionary<string, object> { ["W_CELL"] = wCell, ["D_CELL"] = dCell };
             switch (code)
             {
                 case CellCode.P: return new Variant(Templates.CellPurge, p);
@@ -141,7 +158,7 @@ namespace StockerGen.Core.Layout
                     p["PORT_TYPE"] = _g.PORT_TYPE;
                     return new Variant(Templates.CellPort, p);
                 case CellCode.E:
-                    return new Variant(Templates.CellEmpty, new Dictionary<string, object> { ["W_CELL"] = _g.P_COL });
+                    return new Variant(Templates.CellEmpty, new Dictionary<string, object> { ["W_CELL"] = wCell });
                 default: return new Variant(Templates.CellStore, p);
             }
         }
