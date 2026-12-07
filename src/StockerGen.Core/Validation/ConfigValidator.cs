@@ -73,10 +73,11 @@ namespace StockerGen.Core.Validation
             foreach (var f in new[] { Side.L, Side.R })
             {
                 int nc = g.get_cas_col(f), nt = g.get_cas_tier(f);
-                if (nc < 0 || nt < 0) { res.Errors.Add($"{f}면 외장 열·단 수는 음수일 수 없습니다."); continue; }
+                bool first = f == Side.L;  // 공통 값 오류는 한 번만 표시
+                if (nc < 0 || nt < 0) { if (first) res.Errors.Add("외장 열·단 수는 음수일 수 없습니다."); continue; }
                 if (nc == 0) continue;
-                if (nt < 1) { res.Errors.Add($"{f}면 외장 열 수를 쓰면 단 수도 1 이상이어야 합니다."); continue; }
-                if (g.W_CAS_V <= 0 || g.W_CAS_H <= 0) res.Errors.Add("외장 프로파일 폭·높이(W_CAS_V, W_CAS_H)는 0보다 커야 합니다.");
+                if (nt < 1) { if (first) res.Errors.Add("외장 열 수를 쓰면 단 수도 1 이상이어야 합니다."); continue; }
+                if (first && (g.W_CAS_V <= 0 || g.W_CAS_H <= 0)) res.Errors.Add("외장 프로파일 폭·높이(W_CAS_V, W_CAS_H)는 0보다 커야 합니다.");
                 double cw = (g.get_mid_x1(f) - g.get_mid_x0(f) - g.W_CAS_V) / nc - g.W_CAS_V;  // 패널 칸 폭
                 double ch = (g.get_mid_z1(f) - g.get_mid_z0(f) - g.W_CAS_H) / nt - g.W_CAS_H;  // 패널 칸 높이
                 if (cw <= 0 || ch <= 0) res.Errors.Add($"{f}면 외장 {nc}열 x {nt}단은 너무 촘촘해 패널 칸이 0 이하가 됩니다 (칸 {cw:0} x {ch:0} mm).");

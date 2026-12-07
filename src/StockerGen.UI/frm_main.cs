@@ -445,7 +445,7 @@ namespace StockerGen.UI
 
             // ③ 셀 종류별 외장 컷팅: 켜진 셀 앞 외장에 개구부를 만들고, 걸리는 패널·커버도 같이 자른다
             // 외장 프로파일: 면별 열·단 수 (0 = 사용 안 함), 폭·높이는 공통
-            var casBox = new GroupBox { Text = "외장 프로파일 (붙박이장 사이를 열·단으로 균등 분할, 칸마다 패널 한 장, 열 0 = 랙 열 단위 패널)", Dock = DockStyle.Top, Height = 58 };
+            var casBox = new GroupBox { Text = "외장 프로파일 (L·R면 공통, 붙박이장 사이를 열·단으로 균등 분할, 칸마다 패널 한 장, 열 0 = 랙 열 단위 패널)", Dock = DockStyle.Top, Height = 58 };
             var casFlow = new FlowLayoutPanel { Dock = DockStyle.Fill, WrapContents = false };
             casBox.Controls.Add(casFlow);
             void add_cas_num(string field, string label, decimal max, int decimals)
@@ -456,11 +456,8 @@ namespace StockerGen.UI
                 _num[field] = nud;
                 casFlow.Controls.Add(nud);
             }
-            add_cas_num("CAS_COL_L", "L면 열", 50, 0);
-            add_cas_num("CAS_TIER_L", "단", 50, 0);
-            casFlow.Controls.Add(new Label { Width = 16 });
-            add_cas_num("CAS_COL_R", "R면 열", 50, 0);
-            add_cas_num("CAS_TIER_R", "단", 50, 0);
+            add_cas_num("CAS_COL", "L·R면 열", 50, 0);
+            add_cas_num("CAS_TIER", "단", 50, 0);
             casFlow.Controls.Add(new Label { Width = 16 });
             add_cas_num("W_CAS_V", "세로 프로파일 폭", 500, 1);
             add_cas_num("W_CAS_H", "가로 프로파일 높이", 500, 1);

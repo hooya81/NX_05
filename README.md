@@ -101,7 +101,7 @@ Visual Studio에서는 DryRun을 시작 프로젝트로 두고 명령줄 인수�
 | OPEN_MARGIN | 외장 개구부 테두리 여유 | mm |
 | MIN_P_COL / MIN_P_TIER | 검증용 최소 피치 (0이면 검사 안 함) | mm |
 | CAB_{LEFT,RIGHT,BOTTOM,TOP} | 여유 공간 붙박이장 (L면·R면 공통) | TRUE·FALSE |
-| CAS_COL_{L,R} / CAS_TIER_{L,R} | 면별 외장 프로파일 열 수 / 단 수 (열 0 = 사용 안 함) | 개 |
+| CAS_COL / CAS_TIER | 외장 프로파일 열 수 / 단 수, L면·R면 공통 (열 0 = 사용 안 함) | 개 |
 | W_CAS_V / W_CAS_H | 외장 세로 프로파일 폭 / 가로 프로파일 높이 (두 면 공통) | mm |
 | COVER_COL_{L,R} / W_COVER_COL_{L,R} | 면별 기둥 선 커버 사용 / 폭 | TRUE·FALSE / mm |
 | COVER_SKIRT_{L,R,END} / H_SKIRT_{L,R,END} | 면별(L면, R면, 끝면) 하부 스커트 사용 / 높이 | TRUE·FALSE / mm |
@@ -111,7 +111,7 @@ Visual Studio에서는 DryRun을 시작 프로젝트로 두고 명령줄 인수�
 | CUT_W_* / CUT_H_* / CUT_Z_* | 컷팅 폭 / 높이 / 셀 아래끝에서의 높이. 폭·높이 0 = 자동(셀 피치 - 2 x OPEN_MARGIN) | mm |
 | MIN_COVER_PIECE | 커버를 자르고 남은 조각이 이보다 짧으면 만들지 않음 | mm |
 
-이전 버전의 공통 키(CAB_L, CAB_R, CAB_B, CAB_T는 붙박이장 공통 키로, COVER_COL, W_COVER_COL, COVER_SKIRT, H_SKIRT, COVER_TRIM, H_TRIM)도 그대로 읽으며, 두 면(스커트·트림은 끝면 포함)에 같은 값으로 들어갑니다. 저장하면 현재 키로 바뀝니다.
+이전 버전의 공통 키(CAB_L, CAB_R, CAB_B, CAB_T는 붙박이장 공통 키로, COVER_COL, W_COVER_COL, COVER_SKIRT, H_SKIRT, COVER_TRIM, H_TRIM)와 면별 외장 열·단 키(CAS_COL_L 등, L면 값을 씀)도 그대로 읽으며, 두 면(스커트·트림은 끝면 포함)에 같은 값으로 들어갑니다. 저장하면 현재 키로 바뀝니다.
 
 ## 프로파일
 
@@ -162,7 +162,7 @@ Visual Studio에서는 DryRun을 시작 프로젝트로 두고 명령줄 인수�
 
 ## 외장 프로파일 (열·단 분할)
 
-L면·R면마다 외장 열 수와 단 수를 따로 입력하면, 붙박이장 사이 영역을 그 수만큼 균등하게 나눠 외장 프로파일을 놓습니다. 랙 열·단과는 독립입니다.
+외장 열 수와 단 수(L면·R면 공통)를 입력하면, 두 면 모두 붙박이장 사이 영역을 그 수만큼 균등하게 나눠 외장 프로파일을 놓습니다. 랙 열·단과는 독립입니다.
 
 - **세로 프로파일**(`T_CAS_V`): 열 선마다 하나, 전체 높이. 양 끝 프로파일은 영역 안쪽에 붙습니다.
 - **가로 프로파일**(`T_CAS_H`): 단 선마다, 세로 프로파일 사이 칸별로 하나.
