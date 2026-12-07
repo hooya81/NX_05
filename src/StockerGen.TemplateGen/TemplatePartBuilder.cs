@@ -31,9 +31,9 @@ namespace StockerGen.TemplateGen
             _warn = warn;
         }
 
-        public void Create(TemplateSpec spec, string path)
+        public void make_part(TemplateSpec spec, string path)
         {
-            Part part = NewPart(path);
+            Part part = make_new_part(path);
             _seq = 0;
             Unit mm = part.UnitCollection.FindObject("MilliMeter");
 
@@ -62,11 +62,11 @@ namespace StockerGen.TemplateGen
                 if (box.Subtract)
                 {
                     if (main == null) { _warn($"{spec.Name}/{box.Name}: 뺄 본체가 없어 건너뜁니다."); continue; }
-                    MakeBlock(part, mm, box, main);
+                    make_block(part, mm, box, main);
                 }
                 else
                 {
-                    var body = MakeBlock(part, mm, box, null);
+                    var body = make_block(part, mm, box, null);
                     if (body != null)
                     {
                         bodies.Add(body);
@@ -79,7 +79,7 @@ namespace StockerGen.TemplateGen
             NXMatrix identity = part.NXMatrices.Create(new Matrix3x3 { Xx = 1, Yy = 1, Zz = 1 });
             part.CoordinateSystems.CreateCoordinateSystem(new Point3d(0, 0, 0), identity, false).SetName("CSYS_ORIGIN");
 
-            AddToModelReferenceSet(part, bodies, spec.Name);
+            add_to_model_ref_set(part, bodies, spec.Name);
 
             PartSaveStatus st = part.Save(BasePart.SaveComponents.False, BasePart.CloseAfterSave.True);
             st?.Dispose();
@@ -90,21 +90,21 @@ namespace StockerGen.TemplateGen
         /// <summary>
         /// 새 모델 파트. 표준 mm 모델 템플릿으로 만들고, 없으면 빈 템플릿으로 다시 시도한다.
         /// </summary>
-        private Part NewPart(string path)
+        private Part make_new_part(string path)
         {
             if (File.Exists(path)) File.Delete(path);
             try
             {
-                return NewPartFromTemplate(path, useBlank: false);
+                return make_new_part_from_template(path, useBlank: false);
             }
             catch (NXException ex)
             {
                 _warn($"표준 모델 템플릿으로 새 파트를 만들지 못해 빈 템플릿으로 만듭니다 ({ex.Message}).");
-                return NewPartFromTemplate(path, useBlank: true);
+                return make_new_part_from_template(path, useBlank: true);
             }
         }
 
-        private Part NewPartFromTemplate(string path, bool useBlank)
+        private Part make_new_part_from_template(string path, bool useBlank)
         {
             FileNew fn = _s.Parts.FileNew();
             try
@@ -137,11 +137,11 @@ namespace StockerGen.TemplateGen
         /// <summary>
         /// 블록 하나. target이 있으면 target에서 빼고(개구부) target을 돌려준다.
         /// </summary>
-        private Body MakeBlock(Part part, Unit mm, BoxSpec box, Body target)
+        private Body make_block(Part part, Unit mm, BoxSpec box, Body target)
         {
             // 원점 좌표 Expression (상수면 Expression 없이 숫자로)
-            Expression ex = OriginExpr(part, mm, box.X), ey = OriginExpr(part, mm, box.Y), ez = OriginExpr(part, mm, box.Z);
-            double x = ex?.Value ?? Num(box.X), y = ey?.Value ?? Num(box.Y), z = ez?.Value ?? Num(box.Z);
+            Expression ex = make_origin_expr(part, mm, box.X), ey = make_origin_expr(part, mm, box.Y), ez = make_origin_expr(part, mm, box.Z);
+            double x = ex?.Value ?? get_num(box.X), y = ey?.Value ?? get_num(box.Y), z = ez?.Value ?? get_num(box.Z);
 
             BlockFeatureBuilder b = part.Features.CreateBlockFeatureBuilder(null);
             try
@@ -151,7 +151,7 @@ namespace StockerGen.TemplateGen
 
                 // 원점이 Expression 식이면 Expression 기반 점으로 바꿔 값이 바뀔 때 따라오게 한다
                 if (ex != null || ey != null || ez != null)
-                    SetAssociativeOrigin(part, mm, b, ex, ey, ez, x, y, z, box);
+                    set_associative_origin(part, mm, b, ex, ey, ez, x, y, z, box);
 
                 if (target != null)
                 {
@@ -176,19 +176,19 @@ namespace StockerGen.TemplateGen
         }
 
         /// <summary>식이 숫자 상수면 null, 아니면 "_O{n}=식" Expression을 만든다.</summary>
-        private Expression OriginExpr(Part part, Unit mm, string formula)
+        private Expression make_origin_expr(Part part, Unit mm, string formula)
         {
             if (double.TryParse(formula, NumberStyles.Float, CultureInfo.InvariantCulture, out _)) return null;
             return part.Expressions.CreateWithUnits($"_O{++_seq}={formula}", mm);
         }
 
-        private static double Num(string s) => double.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture);
+        private static double get_num(string s) => double.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture);
 
         /// <summary>
         /// BlockFeatureBuilder.OriginPoint 에 Expression 기반 점을 넣는다.
         /// NX 버전에 따라 이 속성이 없을 수 있어 리플렉션으로 찾는다. 없으면 원점은 고정값으로 남고 한 번 경고한다.
         /// </summary>
-        private void SetAssociativeOrigin(Part part, Unit mm, BlockFeatureBuilder b,
+        private void set_associative_origin(Part part, Unit mm, BlockFeatureBuilder b,
                                           Expression ex, Expression ey, Expression ez,
                                           double x, double y, double z, BoxSpec box)
         {
@@ -202,15 +202,15 @@ namespace StockerGen.TemplateGen
                 return;
             }
 
-            Scalar S(Expression e, double v) => e != null
+            Scalar make_scalar(Expression e, double v) => e != null
                 ? part.Scalars.CreateScalarExpression(e, Scalar.DimensionalityType.Length, SmartObject.UpdateOption.WithinModeling)
                 : part.Scalars.CreateScalar(v, Scalar.DimensionalityType.Length, SmartObject.UpdateOption.WithinModeling);
 
-            Point pt = part.Points.CreatePoint(S(ex, x), S(ey, y), S(ez, z), SmartObject.UpdateOption.WithinModeling);
+            Point pt = part.Points.CreatePoint(make_scalar(ex, x), make_scalar(ey, y), make_scalar(ez, z), SmartObject.UpdateOption.WithinModeling);
             prop.SetValue(b, pt, null);
         }
 
-        private void AddToModelReferenceSet(Part part, List<Body> bodies, string name)
+        private void add_to_model_ref_set(Part part, List<Body> bodies, string name)
         {
             if (bodies.Count == 0) return;
             try

@@ -15,7 +15,7 @@ namespace StockerGen.UI
     /// 붙박이장(갈색) → 패널(회색, 개구부 빨강) → 커버류(진회색) 순서로 겹쳐 그린다.
     /// 가로축은 전역 X (1열 쪽이 왼쪽). 셀 배치 탭과 같은 방향이다.
     /// </summary>
-    internal class FacePreview : Control
+    internal class uc_face_view : Control
     {
         public StockerConfig Config { get; set; }
         public LayoutResult LayoutData { get; set; }
@@ -26,7 +26,7 @@ namespace StockerGen.UI
         private static readonly Color PanelFill = Color.FromArgb(236, 238, 241);
         private static readonly Color CoverFill = Color.FromArgb(80, 80, 80);
 
-        public FacePreview()
+        public uc_face_view()
         {
             DoubleBuffered = true;
             ResizeRedraw = true;
@@ -54,7 +54,7 @@ namespace StockerGen.UI
             float ox = (float)((Width - w * s) / 2);
             float baseY = top + (float)(h * s);
 
-            RectangleF R(double x0, double z0, double ww, double hh) =>
+            RectangleF get_rect(double x0, double z0, double ww, double hh) =>
                 new RectangleF(ox + (float)((x0 - g.XMin) * s), baseY - (float)((z0 + hh) * s), (float)(ww * s), (float)(hh * s));
 
             string fd = Face.ToString();
@@ -64,8 +64,8 @@ namespace StockerGen.UI
                 .ToList();
 
             // 면 위 박스의 전역 X 시작점: L면은 원점이 왼쪽 끝, R면(180°)은 원점이 오른쪽 끝
-            double X0(Placement p, double width) => leftFace ? p.Origin.X : p.Origin.X - width;
-            double Num(Placement p, string key) =>
+            double get_x0(Placement p, double width) => leftFace ? p.Origin.X : p.Origin.X - width;
+            double get_param(Placement p, string key) =>
                 p.Variant.Params.TryGetValue(key, out var v) ? double.Parse(v, CultureInfo.InvariantCulture) : 0;
 
             // 외곽
@@ -76,11 +76,11 @@ namespace StockerGen.UI
             using (var cabPen = new Pen(CabLine, 1.5f))
                 foreach (var p in items.Where(p => p.Group == Group.CABINET))
                 {
-                    double cw = Num(p, "W_CAB"), ch = Num(p, "H_CAB");
-                    var r = R(X0(p, cw), p.Origin.Z, cw, ch);
+                    double cw = get_param(p, "W_CAB"), ch = get_param(p, "H_CAB");
+                    var r = get_rect(get_x0(p, cw), p.Origin.Z, cw, ch);
                     gr.FillRectangle(cabBrush, r);
                     gr.DrawRectangle(cabPen, r.X, r.Y, r.Width, r.Height);
-                    if (!Label(gr, r, $"붙박이장 {cw:0}×{ch:0}")) Label(gr, r, $"{cw:0}×{ch:0}");
+                    if (!draw_label(gr, r, $"붙박이장 {cw:0}×{ch:0}")) draw_label(gr, r, $"{cw:0}×{ch:0}");
                 }
 
             // 2) 패널 + 개구부
@@ -89,18 +89,18 @@ namespace StockerGen.UI
             using (var openPen = new Pen(Palette.Opening, 2f))
                 foreach (var p in items.Where(p => p.Name.Contains("_PANEL_")))
                 {
-                    double pw = Num(p, "W_PANEL"), ph = Num(p, "H_PANEL");
-                    double x0 = X0(p, pw);
-                    var r = R(x0, p.Origin.Z, pw, ph);
+                    double pw = get_param(p, "W_PANEL"), ph = get_param(p, "H_PANEL");
+                    double x0 = get_x0(p, pw);
+                    var r = get_rect(x0, p.Origin.Z, pw, ph);
                     gr.FillRectangle(panelBrush, r);
                     gr.DrawRectangle(Pens.Silver, r.X, r.Y, r.Width, r.Height);
 
                     if (p.Variant.Template == Templates.PanelOpen)
                     {
-                        double oxL = Num(p, "OPEN_X"), oz = Num(p, "OPEN_Z"), ow = Num(p, "OPEN_W"), oh = Num(p, "OPEN_H");
+                        double oxL = get_param(p, "OPEN_X"), oz = get_param(p, "OPEN_Z"), ow = get_param(p, "OPEN_W"), oh = get_param(p, "OPEN_H");
                         // R면은 로컬 X가 전역 -X: 로컬 [oxL, oxL+ow] → 전역 [x1-oxL-ow, x1-oxL]
                         double gx = leftFace ? x0 + oxL : x0 + pw - oxL - ow;
-                        var o = R(gx, p.Origin.Z + oz, ow, oh);
+                        var o = get_rect(gx, p.Origin.Z + oz, ow, oh);
                         gr.FillRectangle(openBrush, o);
                         gr.DrawRectangle(openPen, o.X, o.Y, o.Width, o.Height);
                     }
@@ -112,13 +112,13 @@ namespace StockerGen.UI
                 {
                     if (p.Variant.Template == Templates.CoverCol)
                     {
-                        double cw = Num(p, "W_CVR"), ch = Num(p, "H_CVR");
-                        gr.FillRectangle(cover, R(p.Origin.X - cw / 2, p.Origin.Z, cw, ch));
+                        double cw = get_param(p, "W_CVR"), ch = get_param(p, "H_CVR");
+                        gr.FillRectangle(cover, get_rect(p.Origin.X - cw / 2, p.Origin.Z, cw, ch));
                     }
                     else
                     {
-                        double len = Num(p, "L_CVR"), ch = Num(p, "H_CVR");
-                        gr.FillRectangle(cover, R(X0(p, len), p.Origin.Z, len, ch));
+                        double len = get_param(p, "L_CVR"), ch = get_param(p, "H_CVR");
+                        gr.FillRectangle(cover, get_rect(get_x0(p, len), p.Origin.Z, len, ch));
                     }
                 }
 
@@ -127,7 +127,7 @@ namespace StockerGen.UI
                 foreach (var (f, c) in LayoutData.Cuts)
                     if ((f == Side.L) == leftFace)
                     {
-                        var r = R(c.X0, c.Z0, c.W, c.H);
+                        var r = get_rect(c.X0, c.Z0, c.W, c.H);
                         gr.DrawRectangle(cutPen, r.X, r.Y, r.Width, r.Height);
                     }
 
@@ -135,9 +135,9 @@ namespace StockerGen.UI
             if (g.COVER_CORNER)
                 using (var cover = new SolidBrush(CoverFill))
                 {
-                    double cw = Math.Max(g.WCoverCol(Face == CasingFace.R ? Side.R : Side.L), 40);
-                    gr.FillRectangle(cover, R(g.XMin, 0, cw / 2, h));
-                    gr.FillRectangle(cover, R(g.XMax - cw / 2, 0, cw / 2, h));
+                    double cw = Math.Max(g.get_w_cover_col(Face == CasingFace.R ? Side.R : Side.L), 40);
+                    gr.FillRectangle(cover, get_rect(g.XMin, 0, cw / 2, h));
+                    gr.FillRectangle(cover, get_rect(g.XMax - cw / 2, 0, cw / 2, h));
                 }
 
             string caption = $"{fd}면 외장 정면도 (가로 = 열 방향, 1열 쪽이 왼쪽)   갈색 빗금 = 붙박이장, 회색 = 패널, 빨강 = 개구부/컷팅, 검정 = 커버";
@@ -145,7 +145,7 @@ namespace StockerGen.UI
         }
 
         /// <summary>칸 안에 들어가면 가운데에 쓰고 true. 안 들어가면 false.</summary>
-        private bool Label(Graphics gr, RectangleF r, string text)
+        private bool draw_label(Graphics gr, RectangleF r, string text)
         {
             var sz = gr.MeasureString(text, Font);
             if (sz.Width + 4 > r.Width || sz.Height + 2 > r.Height) return false;

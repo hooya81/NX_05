@@ -14,17 +14,17 @@ namespace StockerGen.Core.Output
     {
         private static readonly Encoding Utf8Bom = new UTF8Encoding(true);
 
-        public static void Save(StockerConfig cfg, string dir)
+        public static void save_config(StockerConfig cfg, string dir)
         {
             Directory.CreateDirectory(dir);
-            WriteGlobal(cfg.Global, Path.Combine(dir, ConfigLoader.GlobalFile));
-            WriteCellMap(cfg, Path.Combine(dir, ConfigLoader.CellMapFile));
-            WriteCasing(cfg, Path.Combine(dir, ConfigLoader.CasingFile));
-            WriteOffsets(cfg, Path.Combine(dir, ConfigLoader.OffsetFile));
-            WriteProfiles(cfg, Path.Combine(dir, ConfigLoader.ProfileFile));
+            save_global(cfg.Global, Path.Combine(dir, ConfigLoader.GlobalFile));
+            save_cell_map(cfg, Path.Combine(dir, ConfigLoader.CellMapFile));
+            save_casing(cfg, Path.Combine(dir, ConfigLoader.CasingFile));
+            save_offsets(cfg, Path.Combine(dir, ConfigLoader.OffsetFile));
+            save_profiles(cfg, Path.Combine(dir, ConfigLoader.ProfileFile));
         }
 
-        private static void WriteProfiles(StockerConfig cfg, string path)
+        private static void save_profiles(StockerConfig cfg, string path)
         {
             var ci = CultureInfo.InvariantCulture;
             var sb = new StringBuilder();
@@ -36,7 +36,7 @@ namespace StockerGen.Core.Output
             File.WriteAllText(path, sb.ToString(), Utf8Bom);
         }
 
-        private static void WriteOffsets(StockerConfig cfg, string path)
+        private static void save_offsets(StockerConfig cfg, string path)
         {
             var ci = CultureInfo.InvariantCulture;
             var sb = new StringBuilder();
@@ -47,7 +47,7 @@ namespace StockerGen.Core.Output
             File.WriteAllText(path, sb.ToString(), Utf8Bom);
         }
 
-        private static void WriteGlobal(GlobalParams g, string path)
+        private static void save_global(GlobalParams g, string path)
         {
             var ci = CultureInfo.InvariantCulture;
             var sb = new StringBuilder();
@@ -70,7 +70,7 @@ namespace StockerGen.Core.Output
             File.WriteAllText(path, sb.ToString(), Utf8Bom);
         }
 
-        private static void WriteCellMap(StockerConfig cfg, string path)
+        private static void save_cell_map(StockerConfig cfg, string path)
         {
             var g = cfg.Global;
             var sb = new StringBuilder();
@@ -82,14 +82,14 @@ namespace StockerGen.Core.Output
                 if (side == Side.L && !g.HasLeft || side == Side.R && !g.HasRight) continue;
                 for (int t = g.N_TIER; t >= 1; t--)
                 {
-                    var codes = Enumerable.Range(1, g.N_COL).Select(c => cfg.GetCell(side, t, c).ToString());
+                    var codes = Enumerable.Range(1, g.N_COL).Select(c => cfg.get_cell(side, t, c).ToString());
                     sb.AppendLine($"{side},{t}," + string.Join(",", codes));
                 }
             }
             File.WriteAllText(path, sb.ToString(), Utf8Bom);
         }
 
-        private static void WriteCasing(StockerConfig cfg, string path)
+        private static void save_casing(StockerConfig cfg, string path)
         {
             var sb = new StringBuilder();
             sb.AppendLine("# FACE: L/R(OPEN|NONE), END_L/END_R(DOOR|NONE), TOP(COVER|NONE)");

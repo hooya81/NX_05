@@ -40,13 +40,13 @@ namespace StockerGen.Core.Model
         public const string Beam = "BEAM_STD";
 
         /// <summary>PROFILE.csv가 없을 때 쓰는 기본 프로파일 (템플릿 생성 도구가 만드는 T_COLUMN / T_BEAM).</summary>
-        public static List<ProfileSpec> Create() => new List<ProfileSpec>
+        public static List<ProfileSpec> make_defaults() => new List<ProfileSpec>
         {
             new ProfileSpec { Name = Col, Kind = ProfileKind.COL, Template = "T_COLUMN", W = 60, D = 60 },
             new ProfileSpec { Name = Beam, Kind = ProfileKind.BEAM, Template = "T_BEAM", D = 40, H = 40 },
         };
 
-        public static string Label(ProfilePos p) => p switch
+        public static string get_label(ProfilePos p) => p switch
         {
             ProfilePos.COL_F => "기둥 앞 (통로 쪽)",
             ProfilePos.COL_B => "기둥 뒤 (외장 쪽)",
@@ -57,9 +57,9 @@ namespace StockerGen.Core.Model
             _ => "최상단 빔 (비우면 앞/뒤)"
         };
 
-        public static ProfileKind KindOf(ProfilePos p) => p <= ProfilePos.COL_END ? ProfileKind.COL : ProfileKind.BEAM;
+        public static ProfileKind get_kind(ProfilePos p) => p <= ProfilePos.COL_END ? ProfileKind.COL : ProfileKind.BEAM;
 
         /// <summary>GLOBAL.csv 키 이름. 예: PRF_L_COL_F</summary>
-        public static string Key(Side side, ProfilePos p) => $"PRF_{side}_{p}";
+        public static string get_key(Side side, ProfilePos p) => $"PRF_{side}_{p}";
     }
 }

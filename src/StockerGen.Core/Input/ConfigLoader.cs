@@ -20,7 +20,7 @@ namespace StockerGen.Core.Input
         public const string OffsetFile = "CELL_OFFSET.csv";
         public const string ProfileFile = "PROFILE.csv";
 
-        public static StockerConfig Load(string inputDir)
+        public static StockerConfig load_config(string inputDir)
         {
             var errors = new List<string>();
             var cfg = new StockerConfig();
@@ -29,44 +29,44 @@ namespace StockerGen.Core.Input
             if (!File.Exists(globalPath))
                 throw new ConfigException(new[] { $"{GlobalFile} 파일이 없습니다: {globalPath}" });
 
-            LoadGlobal(globalPath, cfg.Global, errors);
+            load_global(globalPath, cfg.Global, errors);
 
             var cellPath = Path.Combine(inputDir, CellMapFile);
-            if (File.Exists(cellPath)) LoadCellMap(cellPath, cfg, errors);
+            if (File.Exists(cellPath)) load_cell_map(cellPath, cfg, errors);
 
             var casingPath = Path.Combine(inputDir, CasingFile);
-            if (File.Exists(casingPath)) LoadCasing(casingPath, cfg, errors);
+            if (File.Exists(casingPath)) load_casing(casingPath, cfg, errors);
 
             var offsetPath = Path.Combine(inputDir, OffsetFile);
-            if (File.Exists(offsetPath)) LoadOffsets(offsetPath, cfg, errors);
+            if (File.Exists(offsetPath)) load_offsets(offsetPath, cfg, errors);
 
             var profilePath = Path.Combine(inputDir, ProfileFile);
-            if (File.Exists(profilePath)) LoadProfiles(profilePath, cfg, errors);
+            if (File.Exists(profilePath)) load_profiles(profilePath, cfg, errors);
 
             if (errors.Count > 0) throw new ConfigException(errors);
-            cfg.ResolveProfiles();
+            cfg.refresh_profiles();
             return cfg;
         }
 
         // ---------------- GLOBAL ----------------
 
-        private static void LoadGlobal(string path, GlobalParams g, List<string> errors)
+        private static void load_global(string path, GlobalParams g, List<string> errors)
         {
-            var rows = CsvReader.Read(path, out _);
+            var rows = CsvReader.load_csv(path, out _);
             var fields = typeof(GlobalParams).GetFields(BindingFlags.Public | BindingFlags.Instance)
                 .Where(f => f.Name != nameof(GlobalParams.Extra))
                 .ToDictionary(f => f.Name, StringComparer.OrdinalIgnoreCase);
 
             foreach (var r in rows)
             {
-                var name = r.Get("NAME");
-                var value = r.Get("VALUE");
+                var name = r.get_value("NAME");
+                var value = r.get_value("VALUE");
                 if (string.IsNullOrEmpty(name)) continue;
 
                 // 이전 버전 키(두 면 공통)는 면별 키로 나눠 넣는다
                 if (LegacyKeys.TryGetValue(name, out var targets))
                 {
-                    foreach (var t in targets) SetField(fields[t], g, value, r.Line, t, errors);
+                    foreach (var t in targets) set_field(fields[t], g, value, r.Line, t, errors);
                     continue;
                 }
                 if (ObsoleteKeys.Contains(name)) continue; // 더 이상 쓰지 않는 키
@@ -75,7 +75,7 @@ namespace StockerGen.Core.Input
                     g.Extra[name] = value;
                     continue;
                 }
-                SetField(field, g, value, r.Line, name, errors);
+                set_field(field, g, value, r.Line, name, errors);
             }
         }
 
@@ -96,7 +96,7 @@ namespace StockerGen.Core.Input
             ["H_TRIM"] = new[] { "H_TRIM_L", "H_TRIM_R", "H_TRIM_END" },
         };
 
-        private static void SetField(FieldInfo field, GlobalParams g, string value, int line, string name, List<string> errors)
+        private static void set_field(FieldInfo field, GlobalParams g, string value, int line, string name, List<string> errors)
         {
             {
 
@@ -108,7 +108,7 @@ namespace StockerGen.Core.Input
                     else if (field.FieldType == typeof(double))
                         parsed = double.Parse(value, CultureInfo.InvariantCulture);
                     else if (field.FieldType == typeof(bool))
-                        parsed = ParseBool(value);
+                        parsed = get_bool(value);
                     else if (field.FieldType == typeof(RackSides))
                         parsed = Enum.Parse(typeof(RackSides), value, true);
                     else
@@ -124,10 +124,10 @@ namespace StockerGen.Core.Input
 
         // ---------------- CELL_MAP ----------------
 
-        private static void LoadCellMap(string path, StockerConfig cfg, List<string> errors)
+        private static void load_cell_map(string path, StockerConfig cfg, List<string> errors)
         {
             var g = cfg.Global;
-            var rows = CsvReader.Read(path, out var header);
+            var rows = CsvReader.load_csv(path, out var header);
             var colKeys = header.Where(h => h.StartsWith("C", StringComparison.OrdinalIgnoreCase)
                                             && int.TryParse(h.Substring(1), out _))
                                 .ToList();
@@ -141,14 +141,14 @@ namespace StockerGen.Core.Input
             var seen = new HashSet<string>();
             foreach (var r in rows)
             {
-                if (!Enum.TryParse(r.Get("SIDE"), true, out Side side))
+                if (!Enum.TryParse(r.get_value("SIDE"), true, out Side side))
                 {
-                    errors.Add($"{CellMapFile} {r.Line}행: SIDE '{r.Get("SIDE")}'는 L 또는 R이어야 합니다.");
+                    errors.Add($"{CellMapFile} {r.Line}행: SIDE '{r.get_value("SIDE")}'는 L 또는 R이어야 합니다.");
                     continue;
                 }
-                if (!int.TryParse(r.Get("TIER"), out int tier) || tier < 1 || tier > g.N_TIER)
+                if (!int.TryParse(r.get_value("TIER"), out int tier) || tier < 1 || tier > g.N_TIER)
                 {
-                    errors.Add($"{CellMapFile} {r.Line}행: TIER '{r.Get("TIER")}'가 1~{g.N_TIER} 범위를 벗어납니다.");
+                    errors.Add($"{CellMapFile} {r.Line}행: TIER '{r.get_value("TIER")}'가 1~{g.N_TIER} 범위를 벗어납니다.");
                     continue;
                 }
                 if (!seen.Add($"{side}-{tier}"))
@@ -158,7 +158,7 @@ namespace StockerGen.Core.Input
                 foreach (var key in colKeys)
                 {
                     int col = int.Parse(key.Substring(1));
-                    var raw = r.Get(key);
+                    var raw = r.get_value(key);
                     if (string.IsNullOrEmpty(raw)) continue;
 
                     if (col < 1 || col > g.N_COL)
@@ -178,75 +178,75 @@ namespace StockerGen.Core.Input
 
         // ---------------- CASING ----------------
 
-        private static void LoadCasing(string path, StockerConfig cfg, List<string> errors)
+        private static void load_casing(string path, StockerConfig cfg, List<string> errors)
         {
-            var rows = CsvReader.Read(path, out _);
+            var rows = CsvReader.load_csv(path, out _);
             foreach (var r in rows)
             {
                 var rule = new CasingRule { SourceLine = r.Line };
 
-                if (!Enum.TryParse(r.Get("FACE"), true, out rule.Face))
+                if (!Enum.TryParse(r.get_value("FACE"), true, out rule.Face))
                 {
-                    errors.Add($"{CasingFile} {r.Line}행: FACE '{r.Get("FACE")}'를 알 수 없습니다 (L/R/END_L/END_R/TOP).");
+                    errors.Add($"{CasingFile} {r.Line}행: FACE '{r.get_value("FACE")}'를 알 수 없습니다 (L/R/END_L/END_R/TOP).");
                     continue;
                 }
-                if (!Enum.TryParse(r.Get("TYPE"), true, out rule.Type))
+                if (!Enum.TryParse(r.get_value("TYPE"), true, out rule.Type))
                 {
-                    errors.Add($"{CasingFile} {r.Line}행: TYPE '{r.Get("TYPE")}'를 알 수 없습니다 (OPEN/DOOR/COVER/NONE).");
+                    errors.Add($"{CasingFile} {r.Line}행: TYPE '{r.get_value("TYPE")}'를 알 수 없습니다 (OPEN/DOOR/COVER/NONE).");
                     continue;
                 }
 
-                rule.ColFrom = ParseOptInt(r.Get("COL_FROM"));
-                rule.ColTo = ParseOptInt(r.Get("COL_TO"));
-                rule.TierFrom = ParseOptInt(r.Get("TIER_FROM"));
-                rule.TierTo = ParseOptInt(r.Get("TIER_TO"));
+                rule.ColFrom = get_opt_int(r.get_value("COL_FROM"));
+                rule.ColTo = get_opt_int(r.get_value("COL_TO"));
+                rule.TierFrom = get_opt_int(r.get_value("TIER_FROM"));
+                rule.TierTo = get_opt_int(r.get_value("TIER_TO"));
                 cfg.Casing.Add(rule);
             }
         }
 
         // ---------------- CELL_OFFSET ----------------
 
-        private static void LoadOffsets(string path, StockerConfig cfg, List<string> errors)
+        private static void load_offsets(string path, StockerConfig cfg, List<string> errors)
         {
-            var rows = CsvReader.Read(path, out _);
+            var rows = CsvReader.load_csv(path, out _);
             foreach (var r in rows)
             {
-                if (!Enum.TryParse(r.Get("SIDE"), true, out Side side))
+                if (!Enum.TryParse(r.get_value("SIDE"), true, out Side side))
                 {
-                    errors.Add($"{OffsetFile} {r.Line}행: SIDE '{r.Get("SIDE")}'는 L 또는 R이어야 합니다.");
+                    errors.Add($"{OffsetFile} {r.Line}행: SIDE '{r.get_value("SIDE")}'는 L 또는 R이어야 합니다.");
                     continue;
                 }
-                if (!int.TryParse(r.Get("TIER"), out int tier) || !int.TryParse(r.Get("COL"), out int col))
+                if (!int.TryParse(r.get_value("TIER"), out int tier) || !int.TryParse(r.get_value("COL"), out int col))
                 {
                     errors.Add($"{OffsetFile} {r.Line}행: TIER, COL은 정수여야 합니다.");
                     continue;
                 }
-                if (!TryDouble(r.Get("DX"), out double dx) || !TryDouble(r.Get("DZ"), out double dz))
+                if (!chk_double(r.get_value("DX"), out double dx) || !chk_double(r.get_value("DZ"), out double dz))
                 {
                     errors.Add($"{OffsetFile} {r.Line}행: DX, DZ는 숫자(mm)여야 합니다.");
                     continue;
                 }
-                cfg.SetOffset(side, tier, col, dx, dz);
-                var o = cfg.GetOffset(side, tier, col);
+                cfg.set_offset(side, tier, col, dx, dz);
+                var o = cfg.get_offset(side, tier, col);
                 if (o != null) o.SourceLine = r.Line;
             }
         }
 
         // ---------------- PROFILE ----------------
 
-        private static void LoadProfiles(string path, StockerConfig cfg, List<string> errors)
+        private static void load_profiles(string path, StockerConfig cfg, List<string> errors)
         {
             var list = new List<ProfileSpec>();
-            foreach (var r in CsvReader.Read(path, out _))
+            foreach (var r in CsvReader.load_csv(path, out _))
             {
-                var p = new ProfileSpec { Name = (r.Get("NAME") ?? "").Trim(), Template = (r.Get("TEMPLATE") ?? "").Trim(), SourceLine = r.Line };
+                var p = new ProfileSpec { Name = (r.get_value("NAME") ?? "").Trim(), Template = (r.get_value("TEMPLATE") ?? "").Trim(), SourceLine = r.Line };
                 if (p.Name.Length == 0) continue;
-                if (!Enum.TryParse(r.Get("KIND"), true, out p.Kind))
+                if (!Enum.TryParse(r.get_value("KIND"), true, out p.Kind))
                 {
-                    errors.Add($"{ProfileFile} {r.Line}행: KIND '{r.Get("KIND")}'는 COL 또는 BEAM이어야 합니다.");
+                    errors.Add($"{ProfileFile} {r.Line}행: KIND '{r.get_value("KIND")}'는 COL 또는 BEAM이어야 합니다.");
                     continue;
                 }
-                if (!TryDouble(r.Get("W"), out p.W) || !TryDouble(r.Get("D"), out p.D) || !TryDouble(r.Get("H"), out p.H))
+                if (!chk_double(r.get_value("W"), out p.W) || !chk_double(r.get_value("D"), out p.D) || !chk_double(r.get_value("H"), out p.H))
                 {
                     errors.Add($"{ProfileFile} {r.Line}행: W, D, H는 숫자(mm)여야 합니다.");
                     continue;
@@ -256,13 +256,13 @@ namespace StockerGen.Core.Input
             if (list.Count > 0) cfg.Profiles = list;
         }
 
-        private static bool TryDouble(string s, out double v)
+        private static bool chk_double(string s, out double v)
         {
             if (string.IsNullOrWhiteSpace(s)) { v = 0; return true; } // 빈칸 = 0
             return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v);
         }
 
-        private static bool ParseBool(string s)
+        private static bool get_bool(string s)
         {
             switch ((s ?? "").Trim().ToUpperInvariant())
             {
@@ -272,7 +272,7 @@ namespace StockerGen.Core.Input
             }
         }
 
-        private static int? ParseOptInt(string s) =>
+        private static int? get_opt_int(string s) =>
             int.TryParse(s, out var v) ? v : (int?)null;
     }
 

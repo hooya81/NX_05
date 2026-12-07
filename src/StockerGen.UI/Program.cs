@@ -15,10 +15,10 @@ namespace StockerGen.UI
             Application.SetCompatibleTextRenderingDefault(false);
 
             string settingsPath = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, RunOptions.FileName);
-            var options = RunOptions.Load(settingsPath);
-            var cfg = MainForm.LoadInitialConfig(options, out string note);
+            var options = RunOptions.load_options(settingsPath);
+            var cfg = frm_main.load_initial_config(options, out string note);
 
-            using var form = new MainForm(nxMode: false, cfg, options, settingsPath);
+            using frm_main form = new frm_main(nxMode: false, cfg, options, settingsPath);
             if (note != null) form.Shown += (s, e) => MessageBox.Show(form, note, "StockerGen");
             Application.Run(form);
         }

@@ -19,7 +19,7 @@ namespace StockerGen.Core.Validation
             public bool Ok => Errors.Count == 0;
         }
 
-        public static Result Validate(StockerConfig cfg)
+        public static Result chk_config(StockerConfig cfg)
         {
             var res = new Result();
             var g = cfg.Global;
@@ -47,11 +47,11 @@ namespace StockerGen.Core.Validation
             // 외장 프레임 커버 (면별)
             foreach (var f in new[] { Side.L, Side.R })
             {
-                if (g.CoverCol(f) && (g.WCoverCol(f) <= 0 || g.WCoverCol(f) >= g.P_COL))
-                    res.Errors.Add($"{f}면 기둥 커버 폭({g.WCoverCol(f)})은 0보다 크고 열 피치({g.P_COL})보다 작아야 합니다.");
-                if (g.Skirt(f) && g.HSkirt(f) <= 0) res.Errors.Add($"{f}면 스커트 높이({g.HSkirt(f)})는 0보다 커야 합니다.");
-                if (g.Trim(f) && g.HTrim(f) <= 0) res.Errors.Add($"{f}면 트림 높이({g.HTrim(f)})는 0보다 커야 합니다.");
-                if ((g.Skirt(f) ? g.HSkirt(f) : 0) + (g.Trim(f) ? g.HTrim(f) : 0) >= g.RackHeight)
+                if (g.chk_cover_col(f) && (g.get_w_cover_col(f) <= 0 || g.get_w_cover_col(f) >= g.P_COL))
+                    res.Errors.Add($"{f}면 기둥 커버 폭({g.get_w_cover_col(f)})은 0보다 크고 열 피치({g.P_COL})보다 작아야 합니다.");
+                if (g.chk_skirt(f) && g.get_h_skirt(f) <= 0) res.Errors.Add($"{f}면 스커트 높이({g.get_h_skirt(f)})는 0보다 커야 합니다.");
+                if (g.chk_trim(f) && g.get_h_trim(f) <= 0) res.Errors.Add($"{f}면 트림 높이({g.get_h_trim(f)})는 0보다 커야 합니다.");
+                if ((g.chk_skirt(f) ? g.get_h_skirt(f) : 0) + (g.chk_trim(f) ? g.get_h_trim(f) : 0) >= g.RackHeight)
                     res.Errors.Add($"{f}면 스커트 + 트림 높이가 전체 높이 이상입니다.");
             }
             if (g.COVER_SKIRT_END && g.H_SKIRT_END <= 0) res.Errors.Add($"끝면 스커트 높이({g.H_SKIRT_END})는 0보다 커야 합니다.");
@@ -59,27 +59,27 @@ namespace StockerGen.Core.Validation
             if ((g.COVER_SKIRT_END ? g.H_SKIRT_END : 0) + (g.COVER_TRIM_END ? g.H_TRIM_END : 0) >= g.RackHeight)
                 res.Errors.Add("끝면 스커트 + 트림 높이가 전체 높이 이상입니다.");
 
-            ValidateProfiles(cfg, res);
+            chk_profiles(cfg, res);
 
             if (!res.Ok) return res; // 이후 검사는 기본 치수가 유효해야 의미가 있다
 
             // 붙박이장: 켰는데 여유가 0이면 안내 (면별)
             foreach (var f in new[] { Side.L, Side.R })
             {
-                if (g.CabOn(f, CabPos.Left) && g.L_END_L <= 0) res.Warnings.Add($"{f}면 좌측 붙박이장을 켰지만 좌측 끝 구간(L_END_L)이 0이라 만들지 않습니다.");
-                if (g.CabOn(f, CabPos.Right) && g.L_END_R <= 0) res.Warnings.Add($"{f}면 우측 붙박이장을 켰지만 우측 끝 구간(L_END_R)이 0이라 만들지 않습니다.");
-                if (g.CabOn(f, CabPos.Bottom) && g.H_BASE <= 0) res.Warnings.Add($"{f}면 하부 붙박이장을 켰지만 1단 바닥 높이(H_BASE)가 0이라 만들지 않습니다.");
-                if (g.CabOn(f, CabPos.Top) && g.H_TOP <= 0) res.Warnings.Add($"{f}면 상부 붙박이장을 켰지만 최상단 위 여유(H_TOP)가 0이라 만들지 않습니다.");
+                if (g.chk_cab_on(f, CabPos.Left) && g.L_END_L <= 0) res.Warnings.Add($"{f}면 좌측 붙박이장을 켰지만 좌측 끝 구간(L_END_L)이 0이라 만들지 않습니다.");
+                if (g.chk_cab_on(f, CabPos.Right) && g.L_END_R <= 0) res.Warnings.Add($"{f}면 우측 붙박이장을 켰지만 우측 끝 구간(L_END_R)이 0이라 만들지 않습니다.");
+                if (g.chk_cab_on(f, CabPos.Bottom) && g.H_BASE <= 0) res.Warnings.Add($"{f}면 하부 붙박이장을 켰지만 1단 바닥 높이(H_BASE)가 0이라 만들지 않습니다.");
+                if (g.chk_cab_on(f, CabPos.Top) && g.H_TOP <= 0) res.Warnings.Add($"{f}면 상부 붙박이장을 켰지만 최상단 위 여유(H_TOP)가 0이라 만들지 않습니다.");
             }
 
             // 컷팅 크기
             foreach (var code in new[] { CellCode.S, CellCode.P, CellCode.IO })
             {
-                if (!g.CutOn(code)) continue;
-                if (g.CutW(code) < 0 || g.CutH(code) < 0 || g.CutZ(code) < 0)
+                if (!g.chk_cut_on(code)) continue;
+                if (g.get_cut_w(code) < 0 || g.get_cut_h(code) < 0 || g.get_cut_z(code) < 0)
                     res.Errors.Add($"{code} 셀 외장 컷팅 폭/높이/아래 여유는 음수일 수 없습니다.");
-                if (g.CutW(code) > 0 && g.CutW(code) > g.P_COL * 3)
-                    res.Warnings.Add($"{code} 셀 외장 컷팅 폭({g.CutW(code):0})이 열 피치의 3배를 넘습니다.");
+                if (g.get_cut_w(code) > 0 && g.get_cut_w(code) > g.P_COL * 3)
+                    res.Warnings.Add($"{code} 셀 외장 컷팅 폭({g.get_cut_w(code):0})이 열 피치의 3배를 넘습니다.");
             }
 
             // 없는 쪽 랙에 셀 코드가 지정된 경우
@@ -141,7 +141,7 @@ namespace StockerGen.Core.Validation
                 for (int t = 1; t <= g.N_TIER; t++)
                 for (int c = 1; c <= g.N_COL; c++)
                 {
-                    if (cfg.GetCell(side, t, c) != CellCode.IO) continue;
+                    if (cfg.get_cell(side, t, c) != CellCode.IO) continue;
                     bool open = cfg.Casing.Any(r => r.Face == face && r.Type == CasingType.OPEN
                                                     && r.ColFrom <= c && c <= r.ColTo
                                                     && r.TierFrom <= t && t <= r.TierTo);
@@ -150,24 +150,24 @@ namespace StockerGen.Core.Validation
                 }
             }
 
-            ValidateOffsets(cfg, res);
+            chk_offsets(cfg, res);
             return res;
         }
 
-        private static void ValidateProfiles(StockerConfig cfg, Result res)
+        private static void chk_profiles(StockerConfig cfg, Result res)
         {
             var g = cfg.Global;
-            cfg.ResolveProfiles();
-            string at(ProfileSpec p) => p.SourceLine > 0 ? $"PROFILE.csv {p.SourceLine}행 {p.Name}" : $"프로파일 {p.Name}";
+            cfg.refresh_profiles();
+            string get_where(ProfileSpec p) => p.SourceLine > 0 ? $"PROFILE.csv {p.SourceLine}행 {p.Name}" : $"프로파일 {p.Name}";
 
             foreach (var dup in cfg.Profiles.GroupBy(p => p.Name, StringComparer.OrdinalIgnoreCase).Where(x => x.Count() > 1))
                 res.Errors.Add($"프로파일 이름 {dup.Key}가 중복됩니다.");
             foreach (var p in cfg.Profiles)
             {
-                if (string.IsNullOrWhiteSpace(p.Template)) res.Errors.Add($"{at(p)}: 템플릿 파일 이름(TEMPLATE)이 비어 있습니다.");
-                if (p.Kind == ProfileKind.COL && (p.W <= 0 || p.D <= 0)) res.Errors.Add($"{at(p)}: 기둥 프로파일은 W, D가 0보다 커야 합니다.");
-                if (p.Kind == ProfileKind.BEAM && (p.D <= 0 || p.H <= 0)) res.Errors.Add($"{at(p)}: 빔 프로파일은 D, H가 0보다 커야 합니다.");
-                if (p.Kind == ProfileKind.BEAM && p.H >= g.P_TIER) res.Warnings.Add($"{at(p)}: 빔 높이 H({p.H})가 단 피치({g.P_TIER}) 이상입니다.");
+                if (string.IsNullOrWhiteSpace(p.Template)) res.Errors.Add($"{get_where(p)}: 템플릿 파일 이름(TEMPLATE)이 비어 있습니다.");
+                if (p.Kind == ProfileKind.COL && (p.W <= 0 || p.D <= 0)) res.Errors.Add($"{get_where(p)}: 기둥 프로파일은 W, D가 0보다 커야 합니다.");
+                if (p.Kind == ProfileKind.BEAM && (p.D <= 0 || p.H <= 0)) res.Errors.Add($"{get_where(p)}: 빔 프로파일은 D, H가 0보다 커야 합니다.");
+                if (p.Kind == ProfileKind.BEAM && p.H >= g.P_TIER) res.Warnings.Add($"{get_where(p)}: 빔 높이 H({p.H})가 단 피치({g.P_TIER}) 이상입니다.");
             }
             if (!cfg.Profiles.Any(p => p.Kind == ProfileKind.COL)) res.Errors.Add("기둥(COL) 프로파일이 하나도 없습니다.");
             if (!cfg.Profiles.Any(p => p.Kind == ProfileKind.BEAM)) res.Errors.Add("빔(BEAM) 프로파일이 하나도 없습니다.");
@@ -175,11 +175,11 @@ namespace StockerGen.Core.Validation
             foreach (var side in new[] { Side.L, Side.R })
             foreach (ProfilePos pos in Enum.GetValues(typeof(ProfilePos)))
             {
-                var name = cfg.AssignedName(side, pos);
+                var name = cfg.get_assigned_name(side, pos);
                 if (name.Length == 0) continue;
-                var p = cfg.FindProfile(name);
-                if (p == null) res.Errors.Add($"{side}랙 {ProfileDefaults.Label(pos)}: 프로파일 '{name}'이(가) 목록에 없습니다.");
-                else if (p.Kind != ProfileDefaults.KindOf(pos)) res.Errors.Add($"{side}랙 {ProfileDefaults.Label(pos)}: '{name}'은(는) {p.Kind} 프로파일이라 쓸 수 없습니다.");
+                var p = cfg.get_profile(name);
+                if (p == null) res.Errors.Add($"{side}랙 {ProfileDefaults.get_label(pos)}: 프로파일 '{name}'이(가) 목록에 없습니다.");
+                else if (p.Kind != ProfileDefaults.get_kind(pos)) res.Errors.Add($"{side}랙 {ProfileDefaults.get_label(pos)}: '{name}'은(는) {p.Kind} 프로파일이라 쓸 수 없습니다.");
             }
             if (!res.Ok || g.N_COL < 1 || g.N_TIER < 1) return;
 
@@ -187,16 +187,16 @@ namespace StockerGen.Core.Validation
             foreach (var side in new[] { Side.L, Side.R })
             {
                 if (side == Side.L ? !g.HasLeft : !g.HasRight) continue;
-                double minW = Enumerable.Range(1, g.N_COL).Min(c => g.P_COL - cfg.ColumnW(side, c - 1) / 2 - cfg.ColumnW(side, c) / 2);
+                double minW = Enumerable.Range(1, g.N_COL).Min(c => g.P_COL - cfg.get_column_w(side, c - 1) / 2 - cfg.get_column_w(side, c) / 2);
                 if (minW <= 0) res.Errors.Add($"{side}랙: 기둥 폭 때문에 셀 안쪽 폭이 0 이하가 됩니다 (열 피치 {g.P_COL}).");
-                double depth = g.D_RACK - cfg.MaxColumnD(side, true) / 2 - cfg.MaxColumnD(side, false) / 2;
+                double depth = g.D_RACK - cfg.get_max_column_d(side, true) / 2 - cfg.get_max_column_d(side, false) / 2;
                 if (depth <= 0) res.Errors.Add($"{side}랙: 앞·뒤 기둥 깊이 때문에 셀 안쪽 깊이가 0 이하가 됩니다 (랙 깊이 {g.D_RACK}).");
             }
             if (cfg.ClearAisle <= 0)
                 res.Errors.Add($"앞 기둥이 통로로 튀어나와 남는 크레인 통로 폭이 0 이하입니다 (통로 {g.W_AISLE}, 남는 폭 {cfg.ClearAisle:0}).");
         }
 
-        private static void ValidateOffsets(StockerConfig cfg, Result res)
+        private static void chk_offsets(StockerConfig cfg, Result res)
         {
             var g = cfg.Global;
             double eps = CellGeometry.Eps;
@@ -213,13 +213,13 @@ namespace StockerGen.Core.Validation
                 }
                 bool exists = o.Side == Side.L ? g.HasLeft : g.HasRight;
                 if (!exists) { res.Warnings.Add($"{at}: 이 쪽 랙이 없어 무시합니다."); continue; }
-                if (cfg.GetCell(o.Side, o.Tier, o.Col) == CellCode.E)
+                if (cfg.get_cell(o.Side, o.Tier, o.Col) == CellCode.E)
                 {
                     res.Warnings.Add($"{at}: 빈 칸(E)이라 오프셋이 의미 없습니다.");
                     continue;
                 }
 
-                var b = CellGeometry.Box(cfg, o.Side, o.Tier, o.Col);
+                var b = CellGeometry.get_cell_box(cfg, o.Side, o.Tier, o.Col);
                 if (b.X0 < -eps || b.X1 > g.RackLength + eps)
                     res.Errors.Add($"{at}: ΔX {o.DX:0.#}mm 때문에 셀이 랙 좌우 범위(0~{g.RackLength:0}mm)를 벗어납니다.");
                 if (b.Z0 < -eps || b.Z1 > topZ + eps)
@@ -235,17 +235,17 @@ namespace StockerGen.Core.Validation
             {
                 if (side == Side.L && !g.HasLeft || side == Side.R && !g.HasRight) continue;
                 var moved = cfg.Offsets.Where(o => o.Side == side && o.Tier >= 1 && o.Tier <= g.N_TIER && o.Col >= 1 && o.Col <= g.N_COL
-                                                   && cfg.GetCell(side, o.Tier, o.Col) != CellCode.E).ToList();
+                                                   && cfg.get_cell(side, o.Tier, o.Col) != CellCode.E).ToList();
                 var reported = new HashSet<string>();
                 foreach (var o in moved)
                 {
-                    var box = CellGeometry.Box(cfg, side, o.Tier, o.Col);
+                    var box = CellGeometry.get_cell_box(cfg, side, o.Tier, o.Col);
                     for (int t = 1; t <= g.N_TIER; t++)
                     for (int c = 1; c <= g.N_COL; c++)
                     {
                         if (t == o.Tier && c == o.Col) continue;
-                        if (cfg.GetCell(side, t, c) == CellCode.E) continue;
-                        if (!box.Overlaps(CellGeometry.Box(cfg, side, t, c))) continue;
+                        if (cfg.get_cell(side, t, c) == CellCode.E) continue;
+                        if (!box.chk_overlap(CellGeometry.get_cell_box(cfg, side, t, c))) continue;
 
                         var a = (o.Tier, o.Col);
                         var key = string.Join("|", new[] { $"{a.Tier}-{a.Col}", $"{t}-{c}" }.OrderBy(x => x));

@@ -223,10 +223,30 @@ Visual Studio에서는 DryRun을 시작 프로젝트로 두고 명령줄 인수�
 
 템플릿에 없는 Expression은 경고만 남기고 넘어갑니다.
 
+## 코드 이름 규칙
+
+- 함수: 소문자 + 밑줄, 역할별 접두어로 시작.
+
+  | 접두어 | 역할 | 예 |
+  | --- | --- | --- |
+  | get_ | 값 계산·조회 (돌려줌) | get_cell_box, get_tier_z |
+  | set_ | 상태·값 변경 | set_offset, set_expressions |
+  | chk_ | 검사 (bool 또는 검증 결과) | chk_config, chk_overlap |
+  | make_ | 새로 만들기 | make_layout, make_part |
+  | add_ | 목록·배치에 추가 | add_rack, add_placement |
+  | load_ / save_ | 파일·설정 읽기 / 쓰기 | load_config, save_bom |
+  | read_ / write_ | 화면 값 읽기 / 로그 쓰기 | read_global, write_warn |
+  | draw_ / show_ / refresh_ | 그리기 / 메시지·화면 표시 / 화면 갱신 | draw_label, show_summary, refresh_cell_grid |
+  | on_ | 이벤트 처리 | on_global_changed |
+
+- 예외: NX가 이름으로 찾는 진입점 `Main`, `GetUnloadOption`과 .NET 재정의(`OnPaint`, `Equals`, `ToString` 등)는 원래 이름을 유지합니다.
+- WinForms: Form은 `frm_`(frm_main), UserControl·사용자 정의 컨트롤은 `uc_`(uc_profile, uc_plan_view). 컨트롤 변수는 `btn_`, `txt_`, `lbl_`, `chk_`(CheckBox), `cbo_`, `rdo_`, `nud_`, `dgv_`, `grp_`, `lst_`.
+- 클래스·속성·필드(컨트롤 제외)는 C# 기본 표기(PascalCase)를 유지합니다.
+
 ## 확장 방법
 
-- **셀 종류 추가**: `CellCode`에 코드 추가 → `LayoutBuilder.CellVariant`에 템플릿 연결 → 템플릿 파트 추가.
-- **새 부품군 추가**: `Templates`에 이름 추가 → `LayoutBuilder`에 `Build...` 메서드 추가. NX 쪽은 고칠 필요 없음.
+- **셀 종류 추가**: `CellCode`에 코드 추가 → `LayoutBuilder.get_cell_variant`에 템플릿 연결 → 템플릿 파트 추가.
+- **새 부품군 추가**: `Templates`에 이름 추가 → `LayoutBuilder`에 `add_...` 함수 추가. NX 쪽은 고칠 필요 없음.
 - **NX API 버전 차이**: NX Open 호출은 `NxHelper.cs`와 `EntryPoint.cs`(입력 화면을 NX 창에 붙이는 `NXOpenUI.FormUtilities` 두 줄)에만 있습니다. `AddComponent`는 NX 버전에 따라 마지막에 bool 인자가 붙은 오버로드만 있을 수 있습니다.
 
 ## 현재 범위와 남은 일

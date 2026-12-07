@@ -19,22 +19,22 @@ namespace StockerGen.Nx
             _lw.Open();
         }
 
-        public void AttachFile(string path)
+        public void set_log_file(string path)
         {
             _file = new StreamWriter(path, false, new UTF8Encoding(true)) { AutoFlush = true };
         }
 
-        public void Info(string msg) => Write(msg);
+        public void write_info(string msg) => write_line(msg);
 
-        public void Warn(string msg)
+        public void write_warn(string msg)
         {
             WarningCount++;
-            Write("[경고] " + msg);
+            write_line("[경고] " + msg);
         }
 
-        public void Error(string msg) => Write("[오류] " + msg);
+        public void write_error(string msg) => write_line("[오류] " + msg);
 
-        private void Write(string msg)
+        private void write_line(string msg)
         {
             string line = $"{DateTime.Now:HH:mm:ss} {msg}";
             _lw.WriteLine(line);

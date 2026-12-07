@@ -69,17 +69,17 @@ namespace StockerGen.Core.Layout
     /// </summary>
     public static class TemplateCatalog
     {
-        private static ExprSpec L(string n, double v) => new ExprSpec(n, v.ToString(System.Globalization.CultureInfo.InvariantCulture));
-        private static ExprSpec S(string n, string v) => new ExprSpec(n, v, ExprKind.String);
+        private static ExprSpec make_length(string n, double v) => new ExprSpec(n, v.ToString(System.Globalization.CultureInfo.InvariantCulture));
+        private static ExprSpec make_string(string n, string v) => new ExprSpec(n, v, ExprKind.String);
 
-        public static readonly List<TemplateSpec> All = Build();
+        public static readonly List<TemplateSpec> All = make_all();
 
-        public static TemplateSpec Get(string name) => All.FirstOrDefault(t => t.Name == name);
+        public static TemplateSpec get_spec(string name) => All.FirstOrDefault(t => t.Name == name);
 
-        private static List<TemplateSpec> Build()
+        private static List<TemplateSpec> make_all()
         {
             var list = new List<TemplateSpec>();
-            TemplateSpec T(string name, string desc)
+            TemplateSpec add_template(string name, string desc)
             {
                 var t = new TemplateSpec { Name = name, Description = desc };
                 list.Add(t);
@@ -87,129 +87,129 @@ namespace StockerGen.Core.Layout
             }
 
             // ---- 어셈블리 / 레이아웃 (형상 없음) ----
-            T(Templates.Assy, "빈 어셈블리 (최상위, 서브 ASY 공용)");
-            T(Templates.Layout, "레이아웃 파트 (상위 변수와 셀 CSYS는 생성 프로그램이 만든다)");
+            add_template(Templates.Assy, "빈 어셈블리 (최상위, 서브 ASY 공용)");
+            add_template(Templates.Layout, "레이아웃 파트 (상위 변수와 셀 CSYS는 생성 프로그램이 만든다)");
 
             // ---- 랙 프레임 ----
-            var col = T(Templates.Column, "기본 기둥(COL_STD). 원점 = 기둥 하단 중심. 다른 프로파일은 이 파일을 복사해 단면만 바꾼다");
-            col.Inputs.Add(L("L_COL", 4500));
-            col.Internal.Add(L("COL_W", 60));
+            var col = add_template(Templates.Column, "기본 기둥(COL_STD). 원점 = 기둥 하단 중심. 다른 프로파일은 이 파일을 복사해 단면만 바꾼다");
+            col.Inputs.Add(make_length("L_COL", 4500));
+            col.Internal.Add(make_length("COL_W", 60));
             col.Boxes.Add(new BoxSpec("COLUMN", "-COL_W/2", "-COL_W/2", "0", "COL_W", "COL_W", "L_COL"));
 
-            var beam = T(Templates.Beam, "기본 빔(BEAM_STD). 원점 = 빔 좌측 끝, 윗면이 단 바닥 높이. 다른 프로파일은 이 파일을 복사해 단면만 바꾼다");
-            beam.Inputs.Add(L("L_BEAM", 500));
-            beam.Internal.AddRange(new[] { L("BEAM_D", 40), L("BEAM_H", 40) });
+            var beam = add_template(Templates.Beam, "기본 빔(BEAM_STD). 원점 = 빔 좌측 끝, 윗면이 단 바닥 높이. 다른 프로파일은 이 파일을 복사해 단면만 바꾼다");
+            beam.Inputs.Add(make_length("L_BEAM", 500));
+            beam.Internal.AddRange(new[] { make_length("BEAM_D", 40), make_length("BEAM_H", 40) });
             beam.Boxes.Add(new BoxSpec("BEAM", "0", "-BEAM_D/2", "-BEAM_H", "L_BEAM", "BEAM_D", "BEAM_H"));
 
             // ---- 셀 ----
-            void Shelf(TemplateSpec t)
+            void add_shelf(TemplateSpec t)
             {
-                t.Internal.AddRange(new[] { L("SHELF_T", 8), L("SHELF_GAP", 30), L("SHELF_FRONT", 20) });
+                t.Internal.AddRange(new[] { make_length("SHELF_T", 8), make_length("SHELF_GAP", 30), make_length("SHELF_FRONT", 20) });
                 t.Boxes.Add(new BoxSpec("SHELF", "SHELF_GAP", "-D_CELL+SHELF_FRONT", "0",
                                         "W_CELL-2*SHELF_GAP", "D_CELL-2*SHELF_FRONT", "SHELF_T"));
             }
 
-            var store = T(Templates.CellStore, "보관 선반. 원점 = 셀 좌하단, 통로 쪽 면");
-            store.Inputs.AddRange(new[] { L("W_CELL", 500), L("D_CELL", 600) });
-            Shelf(store);
+            var store = add_template(Templates.CellStore, "보관 선반. 원점 = 셀 좌하단, 통로 쪽 면");
+            store.Inputs.AddRange(new[] { make_length("W_CELL", 500), make_length("D_CELL", 600) });
+            add_shelf(store);
 
-            var purge = T(Templates.CellPurge, "퍼지 선반. 보관 선반 + 뒤쪽 퍼지 유닛 자리");
-            purge.Inputs.AddRange(new[] { L("W_CELL", 500), L("D_CELL", 600) });
-            Shelf(purge);
-            purge.Internal.AddRange(new[] { L("PURGE_W", 100), L("PURGE_D", 60), L("PURGE_H", 40) });
+            var purge = add_template(Templates.CellPurge, "퍼지 선반. 보관 선반 + 뒤쪽 퍼지 유닛 자리");
+            purge.Inputs.AddRange(new[] { make_length("W_CELL", 500), make_length("D_CELL", 600) });
+            add_shelf(purge);
+            purge.Internal.AddRange(new[] { make_length("PURGE_W", 100), make_length("PURGE_D", 60), make_length("PURGE_H", 40) });
             purge.Boxes.Add(new BoxSpec("PURGE_UNIT", "W_CELL/2-PURGE_W/2", "-D_CELL+SHELF_FRONT", "SHELF_T",
                                         "PURGE_W", "PURGE_D", "PURGE_H"));
 
-            var port = T(Templates.CellPort, "입출고 포트. 선반 + 양쪽 가이드");
-            port.Inputs.AddRange(new[] { L("W_CELL", 500), L("D_CELL", 600), S("PORT_TYPE", "OHT") });
-            Shelf(port);
-            port.Internal.AddRange(new[] { L("GUIDE_W", 20), L("GUIDE_H", 60) });
+            var port = add_template(Templates.CellPort, "입출고 포트. 선반 + 양쪽 가이드");
+            port.Inputs.AddRange(new[] { make_length("W_CELL", 500), make_length("D_CELL", 600), make_string("PORT_TYPE", "OHT") });
+            add_shelf(port);
+            port.Internal.AddRange(new[] { make_length("GUIDE_W", 20), make_length("GUIDE_H", 60) });
             port.Boxes.Add(new BoxSpec("GUIDE_L", "SHELF_GAP", "-D_CELL+SHELF_FRONT", "SHELF_T",
                                        "GUIDE_W", "D_CELL-2*SHELF_FRONT", "GUIDE_H"));
             port.Boxes.Add(new BoxSpec("GUIDE_R", "W_CELL-SHELF_GAP-GUIDE_W", "-D_CELL+SHELF_FRONT", "SHELF_T",
                                        "GUIDE_W", "D_CELL-2*SHELF_FRONT", "GUIDE_H"));
 
-            var empty = T(Templates.CellEmpty, "빈 칸 (보강 바)");
-            empty.Inputs.Add(L("W_CELL", 500));
-            empty.Internal.Add(L("BRACE", 20));
+            var empty = add_template(Templates.CellEmpty, "빈 칸 (보강 바)");
+            empty.Inputs.Add(make_length("W_CELL", 500));
+            empty.Internal.Add(make_length("BRACE", 20));
             empty.Boxes.Add(new BoxSpec("BRACE", "0", "-BRACE", "0", "W_CELL", "BRACE", "BRACE"));
 
             // ---- 크레인 ----
-            var rail = T(Templates.Rail, "주행 레일. 원점 = 레일 시작점 중심");
-            rail.Inputs.Add(L("L_RAIL", 7400));
-            rail.Internal.AddRange(new[] { L("RAIL_W", 80), L("RAIL_H", 60) });
+            var rail = add_template(Templates.Rail, "주행 레일. 원점 = 레일 시작점 중심");
+            rail.Inputs.Add(make_length("L_RAIL", 7400));
+            rail.Internal.AddRange(new[] { make_length("RAIL_W", 80), make_length("RAIL_H", 60) });
             rail.Boxes.Add(new BoxSpec("RAIL", "0", "-RAIL_W/2", "0", "L_RAIL", "RAIL_W", "RAIL_H"));
 
-            var mast = T(Templates.Mast, "마스트. 원점 = 마스트 하단 중심");
-            mast.Inputs.Add(L("H_MAST", 4500));
-            mast.Internal.AddRange(new[] { L("MAST_W", 200), L("MAST_D", 300) });
+            var mast = add_template(Templates.Mast, "마스트. 원점 = 마스트 하단 중심");
+            mast.Inputs.Add(make_length("H_MAST", 4500));
+            mast.Internal.AddRange(new[] { make_length("MAST_W", 200), make_length("MAST_D", 300) });
             mast.Boxes.Add(new BoxSpec("MAST", "-MAST_W/2", "-MAST_D/2", "0", "MAST_W", "MAST_D", "H_MAST"));
 
-            var fix = T(Templates.CraneFix, "주행부·캐리지 (고정 형상)");
-            fix.Internal.AddRange(new[] { L("CAR_L", 900), L("CAR_W", 600), L("CAR_H", 250), L("CAR_Z", 60) });
+            var fix = add_template(Templates.CraneFix, "주행부·캐리지 (고정 형상)");
+            fix.Internal.AddRange(new[] { make_length("CAR_L", 900), make_length("CAR_W", 600), make_length("CAR_H", 250), make_length("CAR_Z", 60) });
             fix.Boxes.Add(new BoxSpec("CARRIAGE", "-CAR_L/2", "-CAR_W/2", "CAR_Z", "CAR_L", "CAR_W", "CAR_H"));
 
             // ---- 외장 패널 / 도어 / 상부 커버 ----
-            var panel = T(Templates.PanelSide, "막힌 패널. 원점 = 패널 좌하단, 안쪽 면");
-            panel.Inputs.AddRange(new[] { L("W_PANEL", 500), L("H_PANEL", 3600) });
-            panel.Internal.Add(L("PANEL_T", 20));
+            var panel = add_template(Templates.PanelSide, "막힌 패널. 원점 = 패널 좌하단, 안쪽 면");
+            panel.Inputs.AddRange(new[] { make_length("W_PANEL", 500), make_length("H_PANEL", 3600) });
+            panel.Internal.Add(make_length("PANEL_T", 20));
             panel.Boxes.Add(new BoxSpec("PANEL", "0", "-PANEL_T", "0", "W_PANEL", "PANEL_T", "H_PANEL"));
 
-            var open = T(Templates.PanelOpen, "개구부 패널. OPEN_X/OPEN_Z = 개구부 좌하단 (패널 로컬)");
+            var open = add_template(Templates.PanelOpen, "개구부 패널. OPEN_X/OPEN_Z = 개구부 좌하단 (패널 로컬)");
             open.Inputs.AddRange(new[]
             {
-                L("W_PANEL", 500), L("H_PANEL", 3600),
-                L("OPEN_X", 20), L("OPEN_Z", 20), L("OPEN_W", 460), L("OPEN_H", 410)
+                make_length("W_PANEL", 500), make_length("H_PANEL", 3600),
+                make_length("OPEN_X", 20), make_length("OPEN_Z", 20), make_length("OPEN_W", 460), make_length("OPEN_H", 410)
             });
-            open.Internal.Add(L("PANEL_T", 20));
+            open.Internal.Add(make_length("PANEL_T", 20));
             open.Boxes.Add(new BoxSpec("PANEL", "0", "-PANEL_T", "0", "W_PANEL", "PANEL_T", "H_PANEL"));
             open.Boxes.Add(new BoxSpec("OPENING", "OPEN_X", "-PANEL_T-1", "OPEN_Z", "OPEN_W", "PANEL_T+2", "OPEN_H", subtract: true));
 
-            var door = T(Templates.Door, "끝면 도어. 원점 = 끝면 좌하단, 안쪽 면");
-            door.Inputs.AddRange(new[] { L("W_DOOR", 2100), L("H_DOOR", 4500) });
-            door.Internal.AddRange(new[] { L("PANEL_T", 20), L("HANDLE_OFF", 150) });
+            var door = add_template(Templates.Door, "끝면 도어. 원점 = 끝면 좌하단, 안쪽 면");
+            door.Inputs.AddRange(new[] { make_length("W_DOOR", 2100), make_length("H_DOOR", 4500) });
+            door.Internal.AddRange(new[] { make_length("PANEL_T", 20), make_length("HANDLE_OFF", 150) });
             door.Boxes.Add(new BoxSpec("DOOR", "0", "-PANEL_T", "0", "W_DOOR", "PANEL_T", "H_DOOR"));
             door.Boxes.Add(new BoxSpec("HANDLE", "W_DOOR/2+HANDLE_OFF", "-PANEL_T-40", "H_DOOR/2-100", "30", "40", "200"));
 
-            var top = T(Templates.TopCover, "상부 커버. 원점 = 좌측 앞 하단 (X = 길이, Y = 폭)");
-            top.Inputs.AddRange(new[] { L("L_COVER", 7400), L("W_COVER", 2100) });
-            top.Internal.Add(L("COVER_T", 10));
+            var top = add_template(Templates.TopCover, "상부 커버. 원점 = 좌측 앞 하단 (X = 길이, Y = 폭)");
+            top.Inputs.AddRange(new[] { make_length("L_COVER", 7400), make_length("W_COVER", 2100) });
+            top.Internal.Add(make_length("COVER_T", 10));
             top.Boxes.Add(new BoxSpec("TOP_COVER", "0", "0", "0", "L_COVER", "W_COVER", "COVER_T"));
 
             // ---- 붙박이장 ----
-            void Cab(TemplateSpec t)
+            void add_cabinet(TemplateSpec t)
             {
-                t.Internal.Add(L("PANEL_T", 20));
+                t.Internal.Add(make_length("PANEL_T", 20));
                 t.Boxes.Add(new BoxSpec("CABINET", "0", "-PANEL_T", "0", "W_CAB", "D_CAB", "H_CAB"));
             }
-            var cabSide = T(Templates.CabSide, "좌·우 끝 구간 붙박이장. POS = XMIN/XMAX");
-            cabSide.Inputs.AddRange(new[] { L("W_CAB", 1200), L("H_CAB", 4500), L("D_CAB", 600), S("POS", "XMIN") });
-            Cab(cabSide);
-            var cabBottom = T(Templates.CabBottom, "1단 아래 붙박이장");
-            cabBottom.Inputs.AddRange(new[] { L("W_CAB", 5000), L("H_CAB", 400), L("D_CAB", 600) });
-            Cab(cabBottom);
-            var cabTop = T(Templates.CabTop, "최상단 위 붙박이장");
-            cabTop.Inputs.AddRange(new[] { L("W_CAB", 5000), L("H_CAB", 500), L("D_CAB", 600) });
-            Cab(cabTop);
+            var cabSide = add_template(Templates.CabSide, "좌·우 끝 구간 붙박이장. POS = XMIN/XMAX");
+            cabSide.Inputs.AddRange(new[] { make_length("W_CAB", 1200), make_length("H_CAB", 4500), make_length("D_CAB", 600), make_string("POS", "XMIN") });
+            add_cabinet(cabSide);
+            var cabBottom = add_template(Templates.CabBottom, "1단 아래 붙박이장");
+            cabBottom.Inputs.AddRange(new[] { make_length("W_CAB", 5000), make_length("H_CAB", 400), make_length("D_CAB", 600) });
+            add_cabinet(cabBottom);
+            var cabTop = add_template(Templates.CabTop, "최상단 위 붙박이장");
+            cabTop.Inputs.AddRange(new[] { make_length("W_CAB", 5000), make_length("H_CAB", 500), make_length("D_CAB", 600) });
+            add_cabinet(cabTop);
 
             // ---- 프레임 커버 ----
-            var cvrCol = T(Templates.CoverCol, "기둥 선 커버. 원점 = 커버 중심선 하단, 패널 안쪽 면");
-            cvrCol.Inputs.AddRange(new[] { L("H_CVR", 3600), L("W_CVR", 80) });
-            cvrCol.Internal.AddRange(new[] { L("PANEL_T", 20), L("CVR_T", 15) });
+            var cvrCol = add_template(Templates.CoverCol, "기둥 선 커버. 원점 = 커버 중심선 하단, 패널 안쪽 면");
+            cvrCol.Inputs.AddRange(new[] { make_length("H_CVR", 3600), make_length("W_CVR", 80) });
+            cvrCol.Internal.AddRange(new[] { make_length("PANEL_T", 20), make_length("CVR_T", 15) });
             cvrCol.Boxes.Add(new BoxSpec("COVER", "-W_CVR/2", "-PANEL_T-CVR_T", "0", "W_CVR", "CVR_T", "H_CVR"));
 
-            var corner = T(Templates.CoverCorner, "모서리 커버. 로컬 +X, +Y 사분면이 안쪽");
-            corner.Inputs.Add(L("H_CVR", 4500));
-            corner.Internal.AddRange(new[] { L("PANEL_T", 20), L("CNR_L", 100), L("CNR_T", 15) });
+            var corner = add_template(Templates.CoverCorner, "모서리 커버. 로컬 +X, +Y 사분면이 안쪽");
+            corner.Inputs.Add(make_length("H_CVR", 4500));
+            corner.Internal.AddRange(new[] { make_length("PANEL_T", 20), make_length("CNR_L", 100), make_length("CNR_T", 15) });
             corner.Boxes.Add(new BoxSpec("LEG_X", "-PANEL_T-CNR_T", "-PANEL_T-CNR_T", "0", "CNR_L+PANEL_T+CNR_T", "CNR_T", "H_CVR"));
             corner.Boxes.Add(new BoxSpec("LEG_Y", "-PANEL_T-CNR_T", "-PANEL_T-CNR_T", "0", "CNR_T", "CNR_L+PANEL_T+CNR_T", "H_CVR"));
 
             foreach (var (name, desc) in new[] { (Templates.CoverSkirt, "하부 스커트. 원점 = 좌하단, 패널 안쪽 면"),
                                                  (Templates.CoverTrim, "상부 트림. 원점 = 트림 좌하단, 패널 안쪽 면") })
             {
-                var t = T(name, desc);
-                t.Inputs.AddRange(new[] { L("L_CVR", 5000), L("H_CVR", 100) });
-                t.Internal.AddRange(new[] { L("PANEL_T", 20), L("CVR_T", 15) });
+                var t = add_template(name, desc);
+                t.Inputs.AddRange(new[] { make_length("L_CVR", 5000), make_length("H_CVR", 100) });
+                t.Internal.AddRange(new[] { make_length("PANEL_T", 20), make_length("CVR_T", 15) });
                 t.Boxes.Add(new BoxSpec("COVER", "0", "-PANEL_T-CVR_T", "0", "L_CVR", "CVR_T", "H_CVR"));
             }
 
@@ -227,12 +227,12 @@ namespace StockerGen.Core.Layout
         /// 2) 블록 식에 쓴 이름이 그 템플릿 Expression에 있는지
         /// 3) 배치 결과가 넘기는 Expression이 템플릿 Inputs에 모두 있는지
         /// </summary>
-        public static List<string> Check(LayoutResult layout = null)
+        public static List<string> chk_all(LayoutResult layout = null)
         {
             var problems = new List<string>();
 
             foreach (var name in Templates.All)
-                if (Get(name) == null) problems.Add($"{name}: 템플릿 정의가 없습니다.");
+                if (get_spec(name) == null) problems.Add($"{name}: 템플릿 정의가 없습니다.");
 
             foreach (var t in All)
             {
@@ -254,7 +254,7 @@ namespace StockerGen.Core.Layout
             {
                 foreach (var v in layout.DistinctVariants)
                 {
-                    var t = Get(v.Template);
+                    var t = get_spec(v.Template);
                     if (t == null) continue; // 사용자가 만든 프로파일 템플릿 (L_COL / L_BEAM만 받음)
                     var inputs = new HashSet<string>(t.Inputs.Select(e => e.Name), StringComparer.OrdinalIgnoreCase);
                     foreach (var key in v.Params.Keys)

@@ -13,7 +13,7 @@ namespace StockerGen.Core.Output
         private static readonly Encoding Utf8Bom = new UTF8Encoding(true);
 
         /// <param name="partFileOf">Variant → 생성된 파트 파일 이름. null이면 빈칸.</param>
-        public static void WriteBom(string path, LayoutResult layout, IDictionary<Variant, string> partFileOf = null)
+        public static void save_bom(string path, LayoutResult layout, IDictionary<Variant, string> partFileOf = null)
         {
             var sb = new StringBuilder();
             sb.AppendLine("TEMPLATE,PART_FILE,QTY,PARAMS");
@@ -28,7 +28,7 @@ namespace StockerGen.Core.Output
             File.WriteAllText(path, sb.ToString(), Utf8Bom);
         }
 
-        public static void WritePlacements(string path, LayoutResult layout)
+        public static void save_placements(string path, LayoutResult layout)
         {
             var ci = CultureInfo.InvariantCulture;
             var sb = new StringBuilder();

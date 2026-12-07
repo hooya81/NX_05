@@ -41,19 +41,19 @@ namespace StockerGen.Nx
             _nx = new NxHelper(s, log);
         }
 
-        public Part Build(LayoutResult layout)
+        public Part make_assembly(LayoutResult layout)
         {
-            CheckTemplates(layout);
+            chk_templates(layout);
 
             var uf = UFSession.GetUFSession();
             uf.Disp.SetDisplay(UFConstants.UF_DISP_SUPPRESS_DISPLAY);
             try
             {
                 // 1) 변형 파트
-                CreateVariantParts(layout);
+                make_variant_parts(layout);
 
                 // 2) 레이아웃 파트
-                Part layoutPart = CreateLayoutPart(layout);
+                Part layoutPart = make_layout_part(layout);
 
                 // 3) 그룹별 서브 ASY
                 var groupParts = new List<(Group, Part)>();
@@ -61,19 +61,19 @@ namespace StockerGen.Nx
                 {
                     var items = layout.Placements.Where(p => p.Group == g).ToList();
                     if (items.Count == 0) continue;
-                    groupParts.Add((g, CreateGroupAssembly(g, items)));
+                    groupParts.Add((g, make_group_assembly(g, items)));
                 }
 
                 // 4) 최상위 ASY
-                Part top = _nx.CloneTemplate(TemplatePath(Templates.Assy), Path.Combine(_jobDir, "STK_TOP.prt"));
-                _nx.AddComponent(top, layoutPart, _cfg.ReferenceSet, "LAYOUT", default, Rot.Identity);
+                Part top = _nx.make_from_template(get_template_path(Templates.Assy), Path.Combine(_jobDir, "STK_TOP.prt"));
+                _nx.add_component(top, layoutPart, _cfg.ReferenceSet, "LAYOUT", default, Rot.Identity);
                 foreach (var (g, part) in groupParts)
-                    _nx.AddComponent(top, part, _cfg.ReferenceSet, g + "_ASY", default, Rot.Identity);
-                _nx.Save(top, withComponents: true);
+                    _nx.add_component(top, part, _cfg.ReferenceSet, g + "_ASY", default, Rot.Identity);
+                _nx.save_part(top, withComponents: true);
 
                 // 5) 보고서
-                ReportWriter.WriteBom(Path.Combine(_jobDir, "bom.csv"), layout, _variantFile);
-                ReportWriter.WritePlacements(Path.Combine(_jobDir, "placements.csv"), layout);
+                ReportWriter.save_bom(Path.Combine(_jobDir, "bom.csv"), layout, _variantFile);
+                ReportWriter.save_placements(Path.Combine(_jobDir, "placements.csv"), layout);
 
                 return top;
             }
@@ -86,23 +86,23 @@ namespace StockerGen.Nx
 
         // ------------------------------------------------------------------
 
-        private string TemplatePath(string template) => Path.Combine(_cfg.TemplateDir, template + ".prt");
+        private string get_template_path(string template) => Path.Combine(_cfg.TemplateDir, template + ".prt");
 
-        private void CheckTemplates(LayoutResult layout)
+        private void chk_templates(LayoutResult layout)
         {
             var needed = new HashSet<string>(layout.DistinctVariants.Select(v => v.Template))
             {
                 Templates.Assy,
                 Templates.Layout
             };
-            var missing = needed.Where(t => !File.Exists(TemplatePath(t))).ToList();
+            var missing = needed.Where(t => !File.Exists(get_template_path(t))).ToList();
             if (missing.Count > 0)
                 throw new FileNotFoundException(
                     "템플릿 파트가 없습니다: " + string.Join(", ", missing.Select(m => m + ".prt")) +
                     $"\n템플릿 폴더: {_cfg.TemplateDir}");
         }
 
-        private void CreateVariantParts(LayoutResult layout)
+        private void make_variant_parts(LayoutResult layout)
         {
             var counter = new Dictionary<string, int>();
             foreach (var v in layout.DistinctVariants.OrderBy(v => v.Template).ThenBy(v => v.Key))
@@ -111,41 +111,41 @@ namespace StockerGen.Nx
                 string file = $"{v.Template}_{counter[v.Template]:000}.prt";
                 string path = Path.Combine(Path.Combine(_jobDir, "parts"), file);
 
-                Part p = _nx.CloneTemplate(TemplatePath(v.Template), path);
-                _nx.SetExpressions(p, v.Params);
-                _nx.Save(p, withComponents: false);
+                Part p = _nx.make_from_template(get_template_path(v.Template), path);
+                _nx.set_expressions(p, v.Params);
+                _nx.save_part(p, withComponents: false);
 
                 _variantPart[v] = p;
                 _variantFile[v] = "parts\\" + file;
-                _log.Info($"파트 생성: {file}  {string.Join(" ", v.Params.Select(kv => kv.Key + "=" + kv.Value))}");
+                _log.write_info($"파트 생성: {file}  {string.Join(" ", v.Params.Select(kv => kv.Key + "=" + kv.Value))}");
             }
         }
 
-        private Part CreateLayoutPart(LayoutResult layout)
+        private Part make_layout_part(LayoutResult layout)
         {
-            Part p = _nx.CloneTemplate(TemplatePath(Templates.Layout), Path.Combine(_jobDir, "STK_LAYOUT.prt"));
+            Part p = _nx.make_from_template(get_template_path(Templates.Layout), Path.Combine(_jobDir, "STK_LAYOUT.prt"));
 
             Session.UndoMarkId mark = _s.SetUndoMark(Session.MarkVisibility.Invisible, "StockerGen layout");
             foreach (var e in layout.LayoutExpressions)
-                _nx.UpsertExpression(p, e.Name, e.Value, e.IsLength, e.IsString);
+                _nx.set_expression(p, e.Name, e.Value, e.IsLength, e.IsString);
             _s.UpdateManager.DoUpdate(mark);
 
             if (_cfg.CreateCellCsys)
                 foreach (var f in layout.Frames)
-                    _nx.CreateCsys(p, f.Name, f.Origin, f.Orientation);
+                    _nx.make_csys(p, f.Name, f.Origin, f.Orientation);
 
-            _nx.Save(p, withComponents: false);
-            _log.Info($"레이아웃 파트 생성: Expression {layout.LayoutExpressions.Count}개, CSYS {(_cfg.CreateCellCsys ? layout.Frames.Count : 0)}개");
+            _nx.save_part(p, withComponents: false);
+            _log.write_info($"레이아웃 파트 생성: Expression {layout.LayoutExpressions.Count}개, CSYS {(_cfg.CreateCellCsys ? layout.Frames.Count : 0)}개");
             return p;
         }
 
-        private Part CreateGroupAssembly(Group g, List<Placement> items)
+        private Part make_group_assembly(Group g, List<Placement> items)
         {
-            Part asm = _nx.CloneTemplate(TemplatePath(Templates.Assy), Path.Combine(_jobDir, g + "_ASY.prt"));
+            Part asm = _nx.make_from_template(get_template_path(Templates.Assy), Path.Combine(_jobDir, g + "_ASY.prt"));
             foreach (var pl in items)
-                _nx.AddComponent(asm, _variantPart[pl.Variant], _cfg.ReferenceSet, pl.Name, pl.Origin, pl.Orientation);
-            _nx.Save(asm, withComponents: false);
-            _log.Info($"{g}_ASY 생성: 컴포넌트 {items.Count}개");
+                _nx.add_component(asm, _variantPart[pl.Variant], _cfg.ReferenceSet, pl.Name, pl.Origin, pl.Orientation);
+            _nx.save_part(asm, withComponents: false);
+            _log.write_info($"{g}_ASY 생성: 컴포넌트 {items.Count}개");
             return asm;
         }
     }

@@ -23,8 +23,8 @@ string outDir = Path.GetFullPath(args.Length > 1 ? args[1] : Path.Combine(inputD
 
 try
 {
-    var cfg = ConfigLoader.Load(inputDir);
-    var check = ConfigValidator.Validate(cfg);
+    var cfg = ConfigLoader.load_config(inputDir);
+    var check = ConfigValidator.chk_config(cfg);
     foreach (var w in check.Warnings) Console.WriteLine("[경고] " + w);
     if (!check.Ok)
     {
@@ -33,7 +33,7 @@ try
     }
 
     var builder = new LayoutBuilder(cfg);
-    var layout = builder.Build();
+    var layout = builder.make_layout();
     foreach (var w in builder.Warnings) Console.WriteLine("[경고] " + w);
 
     var g = cfg.Global;
@@ -47,7 +47,7 @@ try
         Console.WriteLine($"  {grp.Key,-14} {grp.Count(),5}개  (변형 {grp.Select(p => p.Variant).Distinct().Count()})");
 
     // 템플릿 정의와 배치 결과의 Expression 정합성
-    var templateProblems = TemplateCatalog.Check(layout);
+    var templateProblems = TemplateCatalog.chk_all(layout);
     Console.WriteLine();
     if (templateProblems.Count == 0)
         Console.WriteLine($"템플릿 정의 확인: {TemplateCatalog.All.Count}종, 배치가 넘기는 Expression이 모두 템플릿에 있습니다.");
@@ -55,8 +55,8 @@ try
         foreach (var p in templateProblems) Console.WriteLine("[템플릿] " + p);
 
     Directory.CreateDirectory(outDir);
-    ReportWriter.WriteBom(Path.Combine(outDir, "bom.csv"), layout);
-    ReportWriter.WritePlacements(Path.Combine(outDir, "placements.csv"), layout);
+    ReportWriter.save_bom(Path.Combine(outDir, "bom.csv"), layout);
+    ReportWriter.save_placements(Path.Combine(outDir, "placements.csv"), layout);
     Console.WriteLine();
     Console.WriteLine("출력: " + outDir);
     return 0;

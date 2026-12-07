@@ -27,12 +27,12 @@ namespace StockerGen.Core
         public string ReferenceSet = "Entire Part";
         public bool CreateCellCsys = true;
 
-        public string ResolveJobName() =>
+        public string get_job_name() =>
             string.IsNullOrWhiteSpace(JobName) ? "STK_" + DateTime.Now.ToString("yyyyMMdd_HHmmss") : JobName.Trim();
 
-        public RunOptions Clone() => (RunOptions)MemberwiseClone();
+        public RunOptions make_clone() => (RunOptions)MemberwiseClone();
 
-        public static RunOptions Load(string path)
+        public static RunOptions load_options(string path)
         {
             var o = new RunOptions();
             if (!File.Exists(path)) return o;
@@ -46,18 +46,18 @@ namespace StockerGen.Core
                 if (eq > 0) kv[line.Substring(0, eq).Trim()] = line.Substring(eq + 1).Trim();
             }
 
-            string Get(string k, string def) => kv.TryGetValue(k, out var v) ? v : def;
+            string get_value(string k, string def) => kv.TryGetValue(k, out var v) ? v : def;
 
-            o.LastInputDir = Get("LastInputDir", Get("InputDir", "")); // 이전 버전 키 호환
-            o.TemplateDir = Get("TemplateDir", "");
-            o.OutputDir = Get("OutputDir", "");
-            o.JobName = Get("JobName", "");
-            o.ReferenceSet = Get("ReferenceSet", "Entire Part");
-            o.CreateCellCsys = !string.Equals(Get("CreateCellCsys", "true"), "false", StringComparison.OrdinalIgnoreCase);
+            o.LastInputDir = get_value("LastInputDir", get_value("InputDir", "")); // 이전 버전 키 호환
+            o.TemplateDir = get_value("TemplateDir", "");
+            o.OutputDir = get_value("OutputDir", "");
+            o.JobName = get_value("JobName", "");
+            o.ReferenceSet = get_value("ReferenceSet", "Entire Part");
+            o.CreateCellCsys = !string.Equals(get_value("CreateCellCsys", "true"), "false", StringComparison.OrdinalIgnoreCase);
             return o;
         }
 
-        public void Save(string path)
+        public void save_options(string path)
         {
             var sb = new StringBuilder();
             sb.AppendLine("# StockerGen 실행 설정. 입력 화면에서 자동 저장됨.");
@@ -71,7 +71,7 @@ namespace StockerGen.Core
         }
 
         /// <summary>템플릿 폴더에 없는 템플릿 이름 목록.</summary>
-        public List<string> MissingTemplates(IEnumerable<string> templates)
+        public List<string> get_missing_templates(IEnumerable<string> templates)
         {
             var missing = new List<string>();
             foreach (var t in templates)

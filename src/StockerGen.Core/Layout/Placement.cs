@@ -59,13 +59,13 @@ namespace StockerGen.Core.Layout
             var dict = new SortedDictionary<string, string>(StringComparer.OrdinalIgnoreCase);
             if (parameters != null)
                 foreach (var kv in parameters)
-                    dict[kv.Key] = Format(kv.Value);
+                    dict[kv.Key] = get_text(kv.Value);
             Params = dict;
             Key = template + "|" + string.Join(";", dict.Select(kv => kv.Key + "=" + kv.Value));
         }
 
         /// <summary>숫자는 소수 3자리까지, 문자열은 그대로. NX Expression RHS로 바로 쓸 수 있는 형식.</summary>
-        private static string Format(object v) => v switch
+        private static string get_text(object v) => v switch
         {
             double d => d.ToString("0.###", CultureInfo.InvariantCulture),
             float f => f.ToString("0.###", CultureInfo.InvariantCulture),

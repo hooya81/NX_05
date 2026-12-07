@@ -17,11 +17,11 @@ namespace StockerGen.Core.Input
             public int Line;
             public Dictionary<string, string> Cells = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
-            public string Get(string key) =>
+            public string get_value(string key) =>
                 Cells.TryGetValue(key, out var v) ? v : null;
         }
 
-        public static List<Row> Read(string path, out List<string> header)
+        public static List<Row> load_csv(string path, out List<string> header)
         {
             var lines = File.ReadAllLines(path, Encoding.UTF8);
             var rows = new List<Row>();

@@ -82,10 +82,10 @@ namespace StockerGen.Core.Model
         public double CUT_W_P = 0, CUT_H_P = 0, CUT_Z_P = 0;
         public double CUT_W_IO = 0, CUT_H_IO = 0, CUT_Z_IO = 0;
 
-        public bool CutOn(CellCode c) => c switch { CellCode.S => CUT_S, CellCode.P => CUT_P, CellCode.IO => CUT_IO, _ => false };
-        public double CutW(CellCode c) => c switch { CellCode.S => CUT_W_S, CellCode.P => CUT_W_P, CellCode.IO => CUT_W_IO, _ => 0 };
-        public double CutH(CellCode c) => c switch { CellCode.S => CUT_H_S, CellCode.P => CUT_H_P, CellCode.IO => CUT_H_IO, _ => 0 };
-        public double CutZ(CellCode c) => c switch { CellCode.S => CUT_Z_S, CellCode.P => CUT_Z_P, CellCode.IO => CUT_Z_IO, _ => 0 };
+        public bool chk_cut_on(CellCode c) => c switch { CellCode.S => CUT_S, CellCode.P => CUT_P, CellCode.IO => CUT_IO, _ => false };
+        public double get_cut_w(CellCode c) => c switch { CellCode.S => CUT_W_S, CellCode.P => CUT_W_P, CellCode.IO => CUT_W_IO, _ => 0 };
+        public double get_cut_h(CellCode c) => c switch { CellCode.S => CUT_H_S, CellCode.P => CUT_H_P, CellCode.IO => CUT_H_IO, _ => 0 };
+        public double get_cut_z(CellCode c) => c switch { CellCode.S => CUT_Z_S, CellCode.P => CUT_Z_P, CellCode.IO => CUT_Z_IO, _ => 0 };
 
         /// <summary>검증용 최소 피치. 0이면 검사하지 않는다.</summary>
         public double MIN_P_COL = 0;
@@ -113,12 +113,12 @@ namespace StockerGen.Core.Model
         public double RackTopZ => H_BASE + N_TIER * P_TIER;
 
         // ---- 면별 외장 값 ----
-        public bool CabOn(Side face, CabPos pos) => face == Side.L
+        public bool chk_cab_on(Side face, CabPos pos) => face == Side.L
             ? pos switch { CabPos.Left => CAB_L_LEFT, CabPos.Right => CAB_L_RIGHT, CabPos.Bottom => CAB_L_BOTTOM, _ => CAB_L_TOP }
             : pos switch { CabPos.Left => CAB_R_LEFT, CabPos.Right => CAB_R_RIGHT, CabPos.Bottom => CAB_R_BOTTOM, _ => CAB_R_TOP };
 
         /// <summary>켜져 있고 여유가 0보다 클 때만 붙박이장을 만든다.</summary>
-        public bool HasCab(Side face, CabPos pos) => CabOn(face, pos) && pos switch
+        public bool chk_has_cab(Side face, CabPos pos) => chk_cab_on(face, pos) && pos switch
         {
             CabPos.Left => L_END_L > 0,
             CabPos.Right => L_END_R > 0,
@@ -127,18 +127,18 @@ namespace StockerGen.Core.Model
         };
 
         /// <summary>면에서 붙박이장 사이에 남는 영역 = 패널·커버류가 들어가는 곳.</summary>
-        public double MidX0(Side f) => HasCab(f, CabPos.Left) ? 0 : XMin;
-        public double MidX1(Side f) => HasCab(f, CabPos.Right) ? RackLength : XMax;
-        public double MidZ0(Side f) => HasCab(f, CabPos.Bottom) ? H_BASE : 0;
-        public double MidZ1(Side f) => HasCab(f, CabPos.Top) ? RackTopZ : RackHeight;
-        public double MidH(Side f) => MidZ1(f) - MidZ0(f);
+        public double get_mid_x0(Side f) => chk_has_cab(f, CabPos.Left) ? 0 : XMin;
+        public double get_mid_x1(Side f) => chk_has_cab(f, CabPos.Right) ? RackLength : XMax;
+        public double get_mid_z0(Side f) => chk_has_cab(f, CabPos.Bottom) ? H_BASE : 0;
+        public double get_mid_z1(Side f) => chk_has_cab(f, CabPos.Top) ? RackTopZ : RackHeight;
+        public double get_mid_h(Side f) => get_mid_z1(f) - get_mid_z0(f);
 
-        public bool CoverCol(Side f) => f == Side.L ? COVER_COL_L : COVER_COL_R;
-        public double WCoverCol(Side f) => f == Side.L ? W_COVER_COL_L : W_COVER_COL_R;
-        public bool Skirt(Side f) => f == Side.L ? COVER_SKIRT_L : COVER_SKIRT_R;
-        public double HSkirt(Side f) => f == Side.L ? H_SKIRT_L : H_SKIRT_R;
-        public bool Trim(Side f) => f == Side.L ? COVER_TRIM_L : COVER_TRIM_R;
-        public double HTrim(Side f) => f == Side.L ? H_TRIM_L : H_TRIM_R;
+        public bool chk_cover_col(Side f) => f == Side.L ? COVER_COL_L : COVER_COL_R;
+        public double get_w_cover_col(Side f) => f == Side.L ? W_COVER_COL_L : W_COVER_COL_R;
+        public bool chk_skirt(Side f) => f == Side.L ? COVER_SKIRT_L : COVER_SKIRT_R;
+        public double get_h_skirt(Side f) => f == Side.L ? H_SKIRT_L : H_SKIRT_R;
+        public bool chk_trim(Side f) => f == Side.L ? COVER_TRIM_L : COVER_TRIM_R;
+        public double get_h_trim(Side f) => f == Side.L ? H_TRIM_L : H_TRIM_R;
 
         /// <summary>CSV에 있었지만 위 필드에 없는 값. 템플릿 Expression에 그대로 넘길 수 있다.</summary>
         public Dictionary<string, string> Extra = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
@@ -179,79 +179,79 @@ namespace StockerGen.Core.Model
         public List<CellOffset> Offsets = new List<CellOffset>();
 
         /// <summary>프로파일 목록 (PROFILE.csv). 비어 있으면 기본 프로파일을 쓴다.</summary>
-        public List<ProfileSpec> Profiles = ProfileDefaults.Create();
+        public List<ProfileSpec> Profiles = ProfileDefaults.make_defaults();
 
-        public ProfileSpec FindProfile(string name) =>
+        public ProfileSpec get_profile(string name) =>
             Profiles.FirstOrDefault(p => string.Equals(p.Name, name, StringComparison.OrdinalIgnoreCase));
 
         /// <summary>위치에 지정된 프로파일 이름 (GLOBAL의 PRF_* 값, 공백이면 "").</summary>
-        public string AssignedName(Side side, ProfilePos pos) =>
-            (typeof(GlobalParams).GetField(ProfileDefaults.Key(side, pos))?.GetValue(Global) as string ?? "").Trim();
+        public string get_assigned_name(Side side, ProfilePos pos) =>
+            (typeof(GlobalParams).GetField(ProfileDefaults.get_key(side, pos))?.GetValue(Global) as string ?? "").Trim();
 
-        public void Assign(Side side, ProfilePos pos, string name) =>
-            typeof(GlobalParams).GetField(ProfileDefaults.Key(side, pos))?.SetValue(Global, name ?? "");
+        public void set_profile(Side side, ProfilePos pos, string name) =>
+            typeof(GlobalParams).GetField(ProfileDefaults.get_key(side, pos))?.SetValue(Global, name ?? "");
 
         /// <summary>그 위치의 앞/뒤 기본 → 종류의 첫 프로파일 순으로 찾는다. 못 찾으면 null.</summary>
-        private ProfileSpec Resolve(Side side, ProfilePos specific, ProfilePos general, ProfileKind kind)
+        private ProfileSpec get_resolved_profile(Side side, ProfilePos specific, ProfilePos general, ProfileKind kind)
         {
             foreach (var pos in new[] { specific, general })
             {
-                var n = AssignedName(side, pos);
+                var n = get_assigned_name(side, pos);
                 if (n.Length == 0) continue;
-                var p = FindProfile(n);
+                var p = get_profile(n);
                 if (p != null && p.Kind == kind) return p;
             }
             return Profiles.FirstOrDefault(p => p.Kind == kind);
         }
 
         /// <summary>열 선 line(0..N_COL)의 앞/뒤 기둥 프로파일.</summary>
-        public ProfileSpec ColumnProfile(Side side, int line, bool front)
+        public ProfileSpec get_column_profile(Side side, int line, bool front)
         {
             var general = front ? ProfilePos.COL_F : ProfilePos.COL_B;
             bool end = line == 0 || line == Global.N_COL;
-            return Resolve(side, end ? ProfilePos.COL_END : general, general, ProfileKind.COL);
+            return get_resolved_profile(side, end ? ProfilePos.COL_END : general, general, ProfileKind.COL);
         }
 
         /// <summary>빔 단 level(1..N_TIER+1)의 앞/뒤 빔 프로파일.</summary>
-        public ProfileSpec BeamProfile(Side side, int level, bool front)
+        public ProfileSpec get_beam_profile(Side side, int level, bool front)
         {
             var general = front ? ProfilePos.BEAM_F : ProfilePos.BEAM_B;
             var specific = level == 1 ? ProfilePos.BEAM_BOTTOM : level == Global.N_TIER + 1 ? ProfilePos.BEAM_TOP : general;
-            return Resolve(side, specific, general, ProfileKind.BEAM);
+            return get_resolved_profile(side, specific, general, ProfileKind.BEAM);
         }
 
         /// <summary>열 선 line 기둥 폭(X). 앞·뒤 중 큰 값.</summary>
-        public double ColumnW(Side side, int line) =>
-            Math.Max(ColumnProfile(side, line, true)?.W ?? 0, ColumnProfile(side, line, false)?.W ?? 0);
+        public double get_column_w(Side side, int line) =>
+            Math.Max(get_column_profile(side, line, true)?.W ?? 0, get_column_profile(side, line, false)?.W ?? 0);
 
         /// <summary>앞(front) 또는 뒤 기둥의 최대 깊이(Y).</summary>
-        public double MaxColumnD(Side side, bool front) =>
-            Enumerable.Range(0, Math.Max(Global.N_COL, 0) + 1).Select(i => ColumnProfile(side, i, front)?.D ?? 0).DefaultIfEmpty(0).Max();
+        public double get_max_column_d(Side side, bool front) =>
+            Enumerable.Range(0, Math.Max(Global.N_COL, 0) + 1).Select(i => get_column_profile(side, i, front)?.D ?? 0).DefaultIfEmpty(0).Max();
 
         /// <summary>남는 크레인 통로 폭 = 통로 폭 - 양쪽 앞 기둥이 튀어나온 만큼.</summary>
         public double ClearAisle =>
-            Global.W_AISLE - (Global.HasLeft ? MaxColumnD(Side.L, true) / 2 : 0) - (Global.HasRight ? MaxColumnD(Side.R, true) / 2 : 0);
+            Global.W_AISLE - (Global.HasLeft ? get_max_column_d(Side.L, true) / 2 : 0) - (Global.HasRight ? get_max_column_d(Side.R, true) / 2 : 0);
 
         /// <summary>외장 간격(뒤 기둥 돌출)을 계산해 GlobalParams에 넣는다. 배치 계산·미리보기 전에 부른다.</summary>
-        public void ResolveProfiles()
+        public void refresh_profiles()
         {
-            if (Profiles == null || Profiles.Count == 0) Profiles = ProfileDefaults.Create();
-            Global.CasingGapL = Global.HasLeft ? MaxColumnD(Side.L, false) / 2 : 0;
-            Global.CasingGapR = Global.HasRight ? MaxColumnD(Side.R, false) / 2 : 0;
+            if (Profiles == null || Profiles.Count == 0) Profiles = ProfileDefaults.make_defaults();
+            Global.CasingGapL = Global.HasLeft ? get_max_column_d(Side.L, false) / 2 : 0;
+            Global.CasingGapR = Global.HasRight ? get_max_column_d(Side.R, false) / 2 : 0;
         }
 
-        public CellOffset GetOffset(Side side, int tier, int col) =>
+        public CellOffset get_offset(Side side, int tier, int col) =>
             Offsets.LastOrDefault(o => o.Side == side && o.Tier == tier && o.Col == col);
 
         /// <summary>오프셋을 지정한다. 0, 0이면 지운다.</summary>
-        public void SetOffset(Side side, int tier, int col, double dx, double dz)
+        public void set_offset(Side side, int tier, int col, double dx, double dz)
         {
             Offsets.RemoveAll(o => o.Side == side && o.Tier == tier && o.Col == col);
             if (Math.Abs(dx) > 1e-9 || Math.Abs(dz) > 1e-9)
                 Offsets.Add(new CellOffset { Side = side, Tier = tier, Col = col, DX = dx, DZ = dz });
         }
 
-        public CellCode GetCell(Side side, int tier, int col)
+        public CellCode get_cell(Side side, int tier, int col)
         {
             if (CellMap.TryGetValue(side, out var map)
                 && tier - 1 < map.GetLength(0) && col - 1 < map.GetLength(1))
@@ -263,7 +263,7 @@ namespace StockerGen.Core.Model
         /// N_TIER x N_COL 크기로 양쪽 셀 맵을 맞춘다. 겹치는 칸의 값은 유지하고 새 칸은 S.
         /// 입력 화면에서 열/단 수를 바꿀 때 쓴다.
         /// </summary>
-        public void ResizeCellMap()
+        public void set_cell_map_size()
         {
             int tiers = Math.Max(Global.N_TIER, 0);
             int cols = Math.Max(Global.N_COL, 0);
@@ -284,10 +284,10 @@ namespace StockerGen.Core.Model
         }
 
         /// <summary>샘플과 같은 기본값 + 좌측 끝면 도어.</summary>
-        public static StockerConfig CreateDefault()
+        public static StockerConfig make_default()
         {
             var cfg = new StockerConfig();
-            cfg.ResizeCellMap();
+            cfg.set_cell_map_size();
             cfg.Casing.Add(new CasingRule { Face = CasingFace.END_L, Type = CasingType.DOOR });
             return cfg;
         }
