@@ -380,7 +380,7 @@ namespace StockerGen.UI
             band.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 420));
             band.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
 
-            var cabBox = new GroupBox { Text = "① 여유 공간 붙박이장 (먼저 배치, 좌 = 1열 쪽)", Dock = DockStyle.Fill };
+            var cabBox = new GroupBox { Text = "① 여유 공간 붙박이장 (L·R면 공통, 먼저 배치, 좌 = 1열 쪽)", Dock = DockStyle.Fill };
             var cabGrid = new TableLayoutPanel { Dock = DockStyle.Fill, ColumnCount = 5, RowCount = 3 };
             cabGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 48));
             for (int i = 0; i < 4; i++) cabGrid.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25));
@@ -388,19 +388,16 @@ namespace StockerGen.UI
             string[] cabHead = { "", "좌 끝 구간", "우 끝 구간", "하부", "상부" };
             for (int c = 0; c < 5; c++)
                 cabGrid.Controls.Add(new Label { Text = cabHead[c], AutoSize = true, ForeColor = Color.DimGray, Margin = new Padding(3, 2, 3, 0) }, c, 0);
+            // 붙박이장은 L면·R면 공통이라 한 줄만 둔다
             int row = 1;
-            foreach (var fc in new[] { "L", "R" })
+            cabGrid.Controls.Add(new Label { Text = "L·R면", AutoSize = true, Font = new Font(Font, FontStyle.Bold), Margin = new Padding(3, 6, 3, 0) }, 0, row);
+            int col = 1;
+            foreach (var pos in new[] { "LEFT", "RIGHT", "BOTTOM", "TOP" })
             {
-                cabGrid.Controls.Add(new Label { Text = fc + "면", AutoSize = true, Font = new Font(Font, FontStyle.Bold), Margin = new Padding(3, 6, 3, 0) }, 0, row);
-                int col = 1;
-                foreach (var pos in new[] { "LEFT", "RIGHT", "BOTTOM", "TOP" })
-                {
-                    var cb = new CheckBox { Text = "", AutoSize = true, Margin = new Padding(12, 4, 3, 0) };
-                    cb.CheckedChanged += (s, e) => on_global_changed();
-                    _bool[$"CAB_{fc}_{pos}"] = cb;
-                    cabGrid.Controls.Add(cb, col++, row);
-                }
-                row++;
+                var cb = new CheckBox { Text = "", AutoSize = true, Margin = new Padding(12, 4, 3, 0) };
+                cb.CheckedChanged += (s, e) => on_global_changed();
+                _bool[$"CAB_{pos}"] = cb;
+                cabGrid.Controls.Add(cb, col++, row);
             }
 
             var coverBox = new GroupBox { Text = "② 프레임 커버 (붙박이장 사이 영역에 조립)", Dock = DockStyle.Fill };

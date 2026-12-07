@@ -63,14 +63,11 @@ namespace StockerGen.Core.Validation
 
             if (!res.Ok) return res; // 이후 검사는 기본 치수가 유효해야 의미가 있다
 
-            // 붙박이장: 켰는데 여유가 0이면 안내 (면별)
-            foreach (var f in new[] { Side.L, Side.R })
-            {
-                if (g.chk_cab_on(f, CabPos.Left) && g.L_END_L <= 0) res.Warnings.Add($"{f}면 좌측 붙박이장을 켰지만 좌측 끝 구간(L_END_L)이 0이라 만들지 않습니다.");
-                if (g.chk_cab_on(f, CabPos.Right) && g.L_END_R <= 0) res.Warnings.Add($"{f}면 우측 붙박이장을 켰지만 우측 끝 구간(L_END_R)이 0이라 만들지 않습니다.");
-                if (g.chk_cab_on(f, CabPos.Bottom) && g.H_BASE <= 0) res.Warnings.Add($"{f}면 하부 붙박이장을 켰지만 1단 바닥 높이(H_BASE)가 0이라 만들지 않습니다.");
-                if (g.chk_cab_on(f, CabPos.Top) && g.H_TOP <= 0) res.Warnings.Add($"{f}면 상부 붙박이장을 켰지만 최상단 위 여유(H_TOP)가 0이라 만들지 않습니다.");
-            }
+            // 붙박이장(두 면 공통): 켰는데 여유가 0이면 안내
+            if (g.CAB_LEFT && g.L_END_L <= 0) res.Warnings.Add("좌측 붙박이장을 켰지만 좌측 끝 구간(L_END_L)이 0이라 만들지 않습니다.");
+            if (g.CAB_RIGHT && g.L_END_R <= 0) res.Warnings.Add("우측 붙박이장을 켰지만 우측 끝 구간(L_END_R)이 0이라 만들지 않습니다.");
+            if (g.CAB_BOTTOM && g.H_BASE <= 0) res.Warnings.Add("하부 붙박이장을 켰지만 1단 바닥 높이(H_BASE)가 0이라 만들지 않습니다.");
+            if (g.CAB_TOP && g.H_TOP <= 0) res.Warnings.Add("상부 붙박이장을 켰지만 최상단 위 여유(H_TOP)가 0이라 만들지 않습니다.");
 
             // 컷팅 크기
             foreach (var code in new[] { CellCode.S, CellCode.P, CellCode.IO })

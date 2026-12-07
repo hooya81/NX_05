@@ -80,14 +80,19 @@ namespace StockerGen.Core.Input
         }
 
         /// <summary>이전 버전에서 쓰던 키. 읽을 때 버린다 (PROFILE_COL → PROFILE.csv + PRF_* 로 대체).</summary>
-        private static readonly HashSet<string> ObsoleteKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "PROFILE_COL" };
+        private static readonly HashSet<string> ObsoleteKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase) { "PROFILE_COL", "CAB_R_LEFT", "CAB_R_RIGHT", "CAB_R_BOTTOM", "CAB_R_TOP" };
 
         private static readonly Dictionary<string, string[]> LegacyKeys = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
         {
-            ["CAB_L"] = new[] { "CAB_L_LEFT", "CAB_R_LEFT" },
-            ["CAB_R"] = new[] { "CAB_L_RIGHT", "CAB_R_RIGHT" },
-            ["CAB_B"] = new[] { "CAB_L_BOTTOM", "CAB_R_BOTTOM" },
-            ["CAB_T"] = new[] { "CAB_L_TOP", "CAB_R_TOP" },
+            ["CAB_L"] = new[] { "CAB_LEFT" },
+            ["CAB_R"] = new[] { "CAB_RIGHT" },
+            ["CAB_B"] = new[] { "CAB_BOTTOM" },
+            ["CAB_T"] = new[] { "CAB_TOP" },
+            // 면별로 저장하던 버전: L면 값을 공통 값으로 쓰고 R면 값은 버린다 (ObsoleteKeys)
+            ["CAB_L_LEFT"] = new[] { "CAB_LEFT" },
+            ["CAB_L_RIGHT"] = new[] { "CAB_RIGHT" },
+            ["CAB_L_BOTTOM"] = new[] { "CAB_BOTTOM" },
+            ["CAB_L_TOP"] = new[] { "CAB_TOP" },
             ["COVER_COL"] = new[] { "COVER_COL_L", "COVER_COL_R" },
             ["W_COVER_COL"] = new[] { "W_COVER_COL_L", "W_COVER_COL_R" },
             ["COVER_SKIRT"] = new[] { "COVER_SKIRT_L", "COVER_SKIRT_R", "COVER_SKIRT_END" },

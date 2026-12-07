@@ -52,11 +52,10 @@ namespace StockerGen.Core.Model
         /// <summary>외장 개구부 테두리 여유.</summary>
         public double OPEN_MARGIN = 20;
 
-        // ---- 여유 공간 붙박이장 (면별: L면 / R면) ----
+        // ---- 여유 공간 붙박이장 (L면·R면 공통) ----
         // 좌(1열 쪽 끝 구간)·우(마지막 열 쪽 끝 구간)는 전체 높이, 하부 = 1단 아래(H_BASE), 상부 = 최상단 위(H_TOP).
         // 붙박이장이 먼저 자리를 차지하고, 패널·커버류는 그 사이 영역에만 만든다.
-        public bool CAB_L_LEFT = true, CAB_L_RIGHT = true, CAB_L_BOTTOM = true, CAB_L_TOP = true;
-        public bool CAB_R_LEFT = true, CAB_R_RIGHT = true, CAB_R_BOTTOM = true, CAB_R_TOP = true;
+        public bool CAB_LEFT = true, CAB_RIGHT = true, CAB_BOTTOM = true, CAB_TOP = true;
 
         // ---- 외장 프레임 커버 (면별) ----
         /// <summary>측면 기둥 선마다 세로 커버 (패널 이음부/기둥을 덮음)</summary>
@@ -113,9 +112,9 @@ namespace StockerGen.Core.Model
         public double RackTopZ => H_BASE + N_TIER * P_TIER;
 
         // ---- 면별 외장 값 ----
-        public bool chk_cab_on(Side face, CabPos pos) => face == Side.L
-            ? pos switch { CabPos.Left => CAB_L_LEFT, CabPos.Right => CAB_L_RIGHT, CabPos.Bottom => CAB_L_BOTTOM, _ => CAB_L_TOP }
-            : pos switch { CabPos.Left => CAB_R_LEFT, CabPos.Right => CAB_R_RIGHT, CabPos.Bottom => CAB_R_BOTTOM, _ => CAB_R_TOP };
+        // 붙박이장은 두 면 공통 (face는 호출부 호환용으로만 받음)
+        public bool chk_cab_on(Side face, CabPos pos) =>
+            pos switch { CabPos.Left => CAB_LEFT, CabPos.Right => CAB_RIGHT, CabPos.Bottom => CAB_BOTTOM, _ => CAB_TOP };
 
         /// <summary>켜져 있고 여유가 0보다 클 때만 붙박이장을 만든다.</summary>
         public bool chk_has_cab(Side face, CabPos pos) => chk_cab_on(face, pos) && pos switch
