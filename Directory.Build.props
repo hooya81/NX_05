@@ -1,0 +1,10 @@
+<Project>
+  <!--
+    모든 프로젝트 공통: .NET Framework 4.8.
+    Microsoft.NETFramework.ReferenceAssemblies 는 .NET Framework 4.8 개발자 팩이 없는 PC에서도
+    dotnet build 로 빌드할 수 있게 해 주는 참조 어셈블리 패키지다 (빌드 시에만 쓰이고 배포되지 않음).
+  -->
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NETFramework.ReferenceAssemblies" Version="1.0.3" PrivateAssets="all" />
+  </ItemGroup>
+</Project>

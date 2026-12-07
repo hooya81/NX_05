@@ -1,0 +1,27 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    입력 화면 (WinForms).
+    - 단독 실행: StockerGen.UI.exe 로 조건표를 편집/검증/저장 (NX 불필요)
+    - NX 실행: StockerGen.Nx 가 이 어셈블리의 MainForm 을 모달로 띄운 뒤 생성한다
+  -->
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>StockerGen.UI</RootNamespace>
+    <AssemblyName>StockerGen.UI</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StockerGen.Core\StockerGen.Core.csproj" />
+  </ItemGroup>
+
+</Project>

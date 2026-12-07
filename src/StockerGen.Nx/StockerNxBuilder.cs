@@ -1,0 +1,152 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using NXOpen;
+using NXOpen.UF;
+using StockerGen.Core;
+using StockerGen.Core.Layout;
+using StockerGen.Core.Output;
+
+namespace StockerGen.Nx
+{
+    /// <summary>
+    /// LayoutResult를 NX 어셈블리로 만든다.
+    ///
+    /// 결과 폴더 구조
+    ///   {OutputDir}\{JobName}\
+    ///     STK_TOP.prt          최상위 ASY
+    ///     STK_LAYOUT.prt       상위 변수 + 셀 CSYS
+    ///     RACK_L_ASY.prt ...   그룹별 서브 ASY
+    ///     parts\T_BEAM_001.prt 변형별 파트 (같은 변형은 파일 하나를 공유)
+    ///     bom.csv, placements.csv, StockerGen.log
+    /// </summary>
+    public class StockerNxBuilder
+    {
+        private readonly Session _s;
+        private readonly RunOptions _cfg;
+        private readonly string _jobDir;
+        private readonly Log _log;
+        private readonly NxHelper _nx;
+
+        private readonly Dictionary<Variant, Part> _variantPart = new Dictionary<Variant, Part>();
+        private readonly Dictionary<Variant, string> _variantFile = new Dictionary<Variant, string>();
+
+        public StockerNxBuilder(Session s, RunOptions cfg, string jobDir, Log log)
+        {
+            _s = s;
+            _cfg = cfg;
+            _jobDir = jobDir;
+            _log = log;
+            _nx = new NxHelper(s, log);
+        }
+
+        public Part Build(LayoutResult layout)
+        {
+            CheckTemplates(layout);
+
+            var uf = UFSession.GetUFSession();
+            uf.Disp.SetDisplay(UFConstants.UF_DISP_SUPPRESS_DISPLAY);
+            try
+            {
+                // 1) 변형 파트
+                CreateVariantParts(layout);
+
+                // 2) 레이아웃 파트
+                Part layoutPart = CreateLayoutPart(layout);
+
+                // 3) 그룹별 서브 ASY
+                var groupParts = new List<(Group, Part)>();
+                foreach (Group g in Enum.GetValues(typeof(Group)))
+                {
+                    var items = layout.Placements.Where(p => p.Group == g).ToList();
+                    if (items.Count == 0) continue;
+                    groupParts.Add((g, CreateGroupAssembly(g, items)));
+                }
+
+                // 4) 최상위 ASY
+                Part top = _nx.CloneTemplate(TemplatePath(Templates.Assy), Path.Combine(_jobDir, "STK_TOP.prt"));
+                _nx.AddComponent(top, layoutPart, _cfg.ReferenceSet, "LAYOUT", default, Rot.Identity);
+                foreach (var (g, part) in groupParts)
+                    _nx.AddComponent(top, part, _cfg.ReferenceSet, g + "_ASY", default, Rot.Identity);
+                _nx.Save(top, withComponents: true);
+
+                // 5) 보고서
+                ReportWriter.WriteBom(Path.Combine(_jobDir, "bom.csv"), layout, _variantFile);
+                ReportWriter.WritePlacements(Path.Combine(_jobDir, "placements.csv"), layout);
+
+                return top;
+            }
+            finally
+            {
+                uf.Disp.SetDisplay(UFConstants.UF_DISP_UNSUPPRESS_DISPLAY);
+                uf.Disp.RegenerateDisplay();
+            }
+        }
+
+        // ------------------------------------------------------------------
+
+        private string TemplatePath(string template) => Path.Combine(_cfg.TemplateDir, template + ".prt");
+
+        private void CheckTemplates(LayoutResult layout)
+        {
+            var needed = new HashSet<string>(layout.DistinctVariants.Select(v => v.Template))
+            {
+                Templates.Assy,
+                Templates.Layout
+            };
+            var missing = needed.Where(t => !File.Exists(TemplatePath(t))).ToList();
+            if (missing.Count > 0)
+                throw new FileNotFoundException(
+                    "템플릿 파트가 없습니다: " + string.Join(", ", missing.Select(m => m + ".prt")) +
+                    $"\n템플릿 폴더: {_cfg.TemplateDir}");
+        }
+
+        private void CreateVariantParts(LayoutResult layout)
+        {
+            var counter = new Dictionary<string, int>();
+            foreach (var v in layout.DistinctVariants.OrderBy(v => v.Template).ThenBy(v => v.Key))
+            {
+                counter[v.Template] = counter.TryGetValue(v.Template, out var n) ? n + 1 : 1;
+                string file = $"{v.Template}_{counter[v.Template]:000}.prt";
+                string path = Path.Combine(Path.Combine(_jobDir, "parts"), file);
+
+                Part p = _nx.CloneTemplate(TemplatePath(v.Template), path);
+                _nx.SetExpressions(p, v.Params);
+                _nx.Save(p, withComponents: false);
+
+                _variantPart[v] = p;
+                _variantFile[v] = "parts\\" + file;
+                _log.Info($"파트 생성: {file}  {string.Join(" ", v.Params.Select(kv => kv.Key + "=" + kv.Value))}");
+            }
+        }
+
+        private Part CreateLayoutPart(LayoutResult layout)
+        {
+            Part p = _nx.CloneTemplate(TemplatePath(Templates.Layout), Path.Combine(_jobDir, "STK_LAYOUT.prt"));
+
+            Session.UndoMarkId mark = _s.SetUndoMark(Session.MarkVisibility.Invisible, "StockerGen layout");
+            foreach (var e in layout.LayoutExpressions)
+                _nx.UpsertExpression(p, e.Name, e.Value, e.IsLength, e.IsString);
+            _s.UpdateManager.DoUpdate(mark);
+
+            if (_cfg.CreateCellCsys)
+                foreach (var f in layout.Frames)
+                    _nx.CreateCsys(p, f.Name, f.Origin, f.Orientation);
+
+            _nx.Save(p, withComponents: false);
+            _log.Info($"레이아웃 파트 생성: Expression {layout.LayoutExpressions.Count}개, CSYS {(_cfg.CreateCellCsys ? layout.Frames.Count : 0)}개");
+            return p;
+        }
+
+        private Part CreateGroupAssembly(Group g, List<Placement> items)
+        {
+            Part asm = _nx.CloneTemplate(TemplatePath(Templates.Assy), Path.Combine(_jobDir, g + "_ASY.prt"));
+            foreach (var pl in items)
+                _nx.AddComponent(asm, _variantPart[pl.Variant], _cfg.ReferenceSet, pl.Name, pl.Origin, pl.Orientation);
+            _nx.Save(asm, withComponents: false);
+            _log.Info($"{g}_ASY 생성: 컴포넌트 {items.Count}개");
+            return asm;
+        }
+    }
+}

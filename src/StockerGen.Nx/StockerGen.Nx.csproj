@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    NX에서 File > Execute > NX Open... (Ctrl+U)으로 실행하는 DLL.
+    NX Open 어셈블리는 NX 설치 폴더의 NXBIN\managed 에서 참조한다.
+    - 기본: 환경변수 UGII_BASE_DIR (NX 설치 시 설정됨)
+    - 다른 경로: dotnet build -p:NxManagedDir="C:\Program Files\Siemens\NX2306\NXBIN\managed"
+    NX 버전에 따라 요구하는 .NET Framework 버전이 다를 수 있다. NX 문서의 NX Open .NET 요구사항을 확인할 것.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <OutputType>Library</OutputType>
+    <PlatformTarget>x64</PlatformTarget>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>StockerGen.Nx</RootNamespace>
+    <AssemblyName>StockerGen.Nx</AssemblyName>
+    <NxManagedDir Condition="'$(NxManagedDir)' == ''">$(UGII_BASE_DIR)\NXBIN\managed</NxManagedDir>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="NXOpen">
+      <HintPath>$(NxManagedDir)\NXOpen.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="NXOpen.UF">
+      <HintPath>$(NxManagedDir)\NXOpen.UF.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="NXOpen.Utilities">
+      <HintPath>$(NxManagedDir)\NXOpen.Utilities.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="NXOpenUI">
+      <HintPath>$(NxManagedDir)\NXOpenUI.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StockerGen.Core\StockerGen.Core.csproj" />
+    <ProjectReference Include="..\StockerGen.UI\StockerGen.UI.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Include="StockerGen.settings" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+</Project>

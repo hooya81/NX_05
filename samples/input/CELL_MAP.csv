@@ -1,0 +1,8 @@
+# 셀 코드: S=보관, P=퍼지, IO=입출고 포트, E=빈 칸. 적지 않은 단/칸은 S.
+SIDE,TIER,C1,C2,C3,C4,C5,C6,C7,C8,C9,C10
+L,8,S,S,S,S,S,S,S,S,S,S
+L,7,P,P,S,S,S,S,S,S,P,P
+L,5,S,S,S,S,E,S,S,S,S,S
+L,1,IO,IO,S,S,E,E,S,S,S,S
+R,8,S,S,S,S,S,S,S,S,S,S
+R,1,S,S,S,S,S,S,S,S,IO,IO

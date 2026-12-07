@@ -1,0 +1,7 @@
+# StockerGen 실행 설정. 입력 화면에서 바꾸면 자동 저장된다.
+LastInputDir=
+TemplateDir=D:\StockerGen\templates
+OutputDir=D:\StockerGen\output
+JobName=
+ReferenceSet=Entire Part
+CreateCellCsys=true

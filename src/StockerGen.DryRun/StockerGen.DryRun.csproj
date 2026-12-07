@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- NX 없이 조건표 검증 + 배치/BOM 계산 결과를 확인하는 콘솔. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>StockerGen.DryRun</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\StockerGen.Core\StockerGen.Core.csproj" />
+  </ItemGroup>
+
+</Project>

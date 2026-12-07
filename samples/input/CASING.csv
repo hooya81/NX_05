@@ -1,0 +1,6 @@
+# FACE: L/R(측면, OPEN|NONE), END_L/END_R(끝면, DOOR|NONE), TOP(COVER|NONE)
+# 지정하지 않은 면은 막힌 패널, TOP은 커버가 기본.
+# IO 셀 앞 개구부는 GLOBAL의 CUT_IO로 자동 생성되므로 여기 적지 않아도 된다. 추가 개구부만 OPEN으로 적는다.
+FACE,COL_FROM,COL_TO,TIER_FROM,TIER_TO,TYPE
+END_L,,,,,DOOR
+TOP,,,,,COVER

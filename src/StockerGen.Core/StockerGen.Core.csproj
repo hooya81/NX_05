@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- NX 의존성이 없는 순수 계산 라이브러리. Nx, DryRun 양쪽에서 참조한다. -->
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <LangVersion>9.0</LangVersion>
+    <Nullable>disable</Nullable>
+    <RootNamespace>StockerGen.Core</RootNamespace>
+  </PropertyGroup>
+
+</Project>

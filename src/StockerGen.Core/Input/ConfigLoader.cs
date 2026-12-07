@@ -1,0 +1,256 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Reflection;
+using StockerGen.Core.Model;
+
+namespace StockerGen.Core.Input
+{
+    /// <summary>
+    /// 입력 폴더의 GLOBAL.csv, CELL_MAP.csv, CASING.csv를 읽어 StockerConfig를 만든다.
+    /// 형식 오류는 ConfigException으로 모아서 한 번에 알려준다.
+    /// </summary>
+    public static class ConfigLoader
+    {
+        public const string GlobalFile = "GLOBAL.csv";
+        public const string CellMapFile = "CELL_MAP.csv";
+        public const string CasingFile = "CASING.csv";
+        public const string OffsetFile = "CELL_OFFSET.csv";
+
+        public static StockerConfig Load(string inputDir)
+        {
+            var errors = new List<string>();
+            var cfg = new StockerConfig();
+
+            var globalPath = Path.Combine(inputDir, GlobalFile);
+            if (!File.Exists(globalPath))
+                throw new ConfigException(new[] { $"{GlobalFile} 파일이 없습니다: {globalPath}" });
+
+            LoadGlobal(globalPath, cfg.Global, errors);
+
+            var cellPath = Path.Combine(inputDir, CellMapFile);
+            if (File.Exists(cellPath)) LoadCellMap(cellPath, cfg, errors);
+
+            var casingPath = Path.Combine(inputDir, CasingFile);
+            if (File.Exists(casingPath)) LoadCasing(casingPath, cfg, errors);
+
+            var offsetPath = Path.Combine(inputDir, OffsetFile);
+            if (File.Exists(offsetPath)) LoadOffsets(offsetPath, cfg, errors);
+
+            if (errors.Count > 0) throw new ConfigException(errors);
+            return cfg;
+        }
+
+        // ---------------- GLOBAL ----------------
+
+        private static void LoadGlobal(string path, GlobalParams g, List<string> errors)
+        {
+            var rows = CsvReader.Read(path, out _);
+            var fields = typeof(GlobalParams).GetFields(BindingFlags.Public | BindingFlags.Instance)
+                .Where(f => f.Name != nameof(GlobalParams.Extra))
+                .ToDictionary(f => f.Name, StringComparer.OrdinalIgnoreCase);
+
+            foreach (var r in rows)
+            {
+                var name = r.Get("NAME");
+                var value = r.Get("VALUE");
+                if (string.IsNullOrEmpty(name)) continue;
+
+                // 이전 버전 키(두 면 공통)는 면별 키로 나눠 넣는다
+                if (LegacyKeys.TryGetValue(name, out var targets))
+                {
+                    foreach (var t in targets) SetField(fields[t], g, value, r.Line, t, errors);
+                    continue;
+                }
+                if (!fields.TryGetValue(name, out var field))
+                {
+                    g.Extra[name] = value;
+                    continue;
+                }
+                SetField(field, g, value, r.Line, name, errors);
+            }
+        }
+
+        private static readonly Dictionary<string, string[]> LegacyKeys = new Dictionary<string, string[]>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["CAB_L"] = new[] { "CAB_L_LEFT", "CAB_R_LEFT" },
+            ["CAB_R"] = new[] { "CAB_L_RIGHT", "CAB_R_RIGHT" },
+            ["CAB_B"] = new[] { "CAB_L_BOTTOM", "CAB_R_BOTTOM" },
+            ["CAB_T"] = new[] { "CAB_L_TOP", "CAB_R_TOP" },
+            ["COVER_COL"] = new[] { "COVER_COL_L", "COVER_COL_R" },
+            ["W_COVER_COL"] = new[] { "W_COVER_COL_L", "W_COVER_COL_R" },
+            ["COVER_SKIRT"] = new[] { "COVER_SKIRT_L", "COVER_SKIRT_R", "COVER_SKIRT_END" },
+            ["H_SKIRT"] = new[] { "H_SKIRT_L", "H_SKIRT_R", "H_SKIRT_END" },
+            ["COVER_TRIM"] = new[] { "COVER_TRIM_L", "COVER_TRIM_R", "COVER_TRIM_END" },
+            ["H_TRIM"] = new[] { "H_TRIM_L", "H_TRIM_R", "H_TRIM_END" },
+        };
+
+        private static void SetField(FieldInfo field, GlobalParams g, string value, int line, string name, List<string> errors)
+        {
+            {
+
+                try
+                {
+                    object parsed;
+                    if (field.FieldType == typeof(int))
+                        parsed = int.Parse(value, CultureInfo.InvariantCulture);
+                    else if (field.FieldType == typeof(double))
+                        parsed = double.Parse(value, CultureInfo.InvariantCulture);
+                    else if (field.FieldType == typeof(bool))
+                        parsed = ParseBool(value);
+                    else if (field.FieldType == typeof(RackSides))
+                        parsed = Enum.Parse(typeof(RackSides), value, true);
+                    else
+                        parsed = value;
+                    field.SetValue(g, parsed);
+                }
+                catch (Exception)
+                {
+                    errors.Add($"{GlobalFile} {line}행: {name} 값 '{value}'을(를) {field.FieldType.Name}(으)로 읽을 수 없습니다.");
+                }
+            }
+        }
+
+        // ---------------- CELL_MAP ----------------
+
+        private static void LoadCellMap(string path, StockerConfig cfg, List<string> errors)
+        {
+            var g = cfg.Global;
+            var rows = CsvReader.Read(path, out var header);
+            var colKeys = header.Where(h => h.StartsWith("C", StringComparison.OrdinalIgnoreCase)
+                                            && int.TryParse(h.Substring(1), out _))
+                                .ToList();
+
+            foreach (Side side in Enum.GetValues(typeof(Side)))
+            {
+                var map = new CellCode[Math.Max(g.N_TIER, 0), Math.Max(g.N_COL, 0)];
+                cfg.CellMap[side] = map; // 기본값 S(0)
+            }
+
+            var seen = new HashSet<string>();
+            foreach (var r in rows)
+            {
+                if (!Enum.TryParse(r.Get("SIDE"), true, out Side side))
+                {
+                    errors.Add($"{CellMapFile} {r.Line}행: SIDE '{r.Get("SIDE")}'는 L 또는 R이어야 합니다.");
+                    continue;
+                }
+                if (!int.TryParse(r.Get("TIER"), out int tier) || tier < 1 || tier > g.N_TIER)
+                {
+                    errors.Add($"{CellMapFile} {r.Line}행: TIER '{r.Get("TIER")}'가 1~{g.N_TIER} 범위를 벗어납니다.");
+                    continue;
+                }
+                if (!seen.Add($"{side}-{tier}"))
+                    errors.Add($"{CellMapFile} {r.Line}행: {side}랙 {tier}단이 중복 정의되었습니다.");
+
+                var map = cfg.CellMap[side];
+                foreach (var key in colKeys)
+                {
+                    int col = int.Parse(key.Substring(1));
+                    var raw = r.Get(key);
+                    if (string.IsNullOrEmpty(raw)) continue;
+
+                    if (col < 1 || col > g.N_COL)
+                    {
+                        errors.Add($"{CellMapFile} {r.Line}행: 열 {key}가 N_COL({g.N_COL})을 넘습니다.");
+                        continue;
+                    }
+                    if (!Enum.TryParse(raw, true, out CellCode code) || !Enum.IsDefined(typeof(CellCode), code))
+                    {
+                        errors.Add($"{CellMapFile} {r.Line}행 {key}: 셀 코드 '{raw}'를 알 수 없습니다 (S/P/IO/E).");
+                        continue;
+                    }
+                    map[tier - 1, col - 1] = code;
+                }
+            }
+        }
+
+        // ---------------- CASING ----------------
+
+        private static void LoadCasing(string path, StockerConfig cfg, List<string> errors)
+        {
+            var rows = CsvReader.Read(path, out _);
+            foreach (var r in rows)
+            {
+                var rule = new CasingRule { SourceLine = r.Line };
+
+                if (!Enum.TryParse(r.Get("FACE"), true, out rule.Face))
+                {
+                    errors.Add($"{CasingFile} {r.Line}행: FACE '{r.Get("FACE")}'를 알 수 없습니다 (L/R/END_L/END_R/TOP).");
+                    continue;
+                }
+                if (!Enum.TryParse(r.Get("TYPE"), true, out rule.Type))
+                {
+                    errors.Add($"{CasingFile} {r.Line}행: TYPE '{r.Get("TYPE")}'를 알 수 없습니다 (OPEN/DOOR/COVER/NONE).");
+                    continue;
+                }
+
+                rule.ColFrom = ParseOptInt(r.Get("COL_FROM"));
+                rule.ColTo = ParseOptInt(r.Get("COL_TO"));
+                rule.TierFrom = ParseOptInt(r.Get("TIER_FROM"));
+                rule.TierTo = ParseOptInt(r.Get("TIER_TO"));
+                cfg.Casing.Add(rule);
+            }
+        }
+
+        // ---------------- CELL_OFFSET ----------------
+
+        private static void LoadOffsets(string path, StockerConfig cfg, List<string> errors)
+        {
+            var rows = CsvReader.Read(path, out _);
+            foreach (var r in rows)
+            {
+                if (!Enum.TryParse(r.Get("SIDE"), true, out Side side))
+                {
+                    errors.Add($"{OffsetFile} {r.Line}행: SIDE '{r.Get("SIDE")}'는 L 또는 R이어야 합니다.");
+                    continue;
+                }
+                if (!int.TryParse(r.Get("TIER"), out int tier) || !int.TryParse(r.Get("COL"), out int col))
+                {
+                    errors.Add($"{OffsetFile} {r.Line}행: TIER, COL은 정수여야 합니다.");
+                    continue;
+                }
+                if (!TryDouble(r.Get("DX"), out double dx) || !TryDouble(r.Get("DZ"), out double dz))
+                {
+                    errors.Add($"{OffsetFile} {r.Line}행: DX, DZ는 숫자(mm)여야 합니다.");
+                    continue;
+                }
+                cfg.SetOffset(side, tier, col, dx, dz);
+                var o = cfg.GetOffset(side, tier, col);
+                if (o != null) o.SourceLine = r.Line;
+            }
+        }
+
+        private static bool TryDouble(string s, out double v)
+        {
+            if (string.IsNullOrWhiteSpace(s)) { v = 0; return true; } // 빈칸 = 0
+            return double.TryParse(s, NumberStyles.Float, CultureInfo.InvariantCulture, out v);
+        }
+
+        private static bool ParseBool(string s)
+        {
+            switch ((s ?? "").Trim().ToUpperInvariant())
+            {
+                case "TRUE": case "1": case "Y": case "YES": case "O": return true;
+                case "FALSE": case "0": case "N": case "NO": case "X": case "": return false;
+                default: throw new FormatException();
+            }
+        }
+
+        private static int? ParseOptInt(string s) =>
+            int.TryParse(s, out var v) ? v : (int?)null;
+    }
+
+    public class ConfigException : Exception
+    {
+        public IReadOnlyList<string> Errors { get; }
+
+        public ConfigException(IEnumerable<string> errors)
+            : base("조건표 오류:\n - " + string.Join("\n - ", errors))
+        {
+            Errors = errors.ToList();
+        }
+    }
+}
