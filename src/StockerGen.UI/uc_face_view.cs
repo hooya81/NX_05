@@ -122,6 +122,17 @@ namespace StockerGen.UI
                     }
                 }
 
+            // 외장 프로파일: 실제로는 패널 안쪽에 있지만 보이도록 커버 위에 그린다 (세로 = 폭 중심 원점, 가로 = 끝 원점·높이 중심)
+            using (var cas = new SolidBrush(Color.FromArgb(200, 70, 90, 200)))
+                foreach (var p in items.Where(p => p.Name.Contains("_CAS_")))
+                {
+                    double len = get_param(p, "L_PRF"), pw = get_param(p, "W_PRF");
+                    var r = p.Variant.Template == Templates.CasV
+                        ? get_rect(p.Origin.X - pw / 2, p.Origin.Z, pw, len)
+                        : get_rect(get_x0(p, len), p.Origin.Z - pw / 2, len, pw);
+                    gr.FillRectangle(cas, r);
+                }
+
             // 컷팅 영역 (셀 종류별 자동 + OPEN). 커버가 이 영역에서 잘린 것을 확인할 수 있다
             using (var cutPen = new Pen(Palette.Opening, 1.5f) { DashStyle = DashStyle.Dash })
                 foreach (var (f, c) in LayoutData.Cuts)
@@ -140,7 +151,7 @@ namespace StockerGen.UI
                     gr.FillRectangle(cover, get_rect(g.XMax - cw / 2, 0, cw / 2, h));
                 }
 
-            string caption = $"{fd}면 외장 정면도 (가로 = 열 방향, 1열 쪽이 왼쪽)   갈색 빗금 = 붙박이장, 회색 = 패널, 빨강 = 개구부/컷팅, 검정 = 커버";
+            string caption = $"{fd}면 외장 정면도 (가로 = 열 방향, 1열 쪽이 왼쪽)   갈색 빗금 = 붙박이장, 회색 = 패널, 빨강 = 개구부/컷팅, 파랑 = 외장 프로파일, 검정 = 커버";
             gr.DrawString(caption, Font, Brushes.Black, 4, Height - 20);
         }
 

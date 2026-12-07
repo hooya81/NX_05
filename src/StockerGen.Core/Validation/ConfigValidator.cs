@@ -69,6 +69,22 @@ namespace StockerGen.Core.Validation
             if (g.CAB_BOTTOM && g.H_BASE <= 0) res.Warnings.Add("하부 붙박이장을 켰지만 1단 바닥 높이(H_BASE)가 0이라 만들지 않습니다.");
             if (g.CAB_TOP && g.H_TOP <= 0) res.Warnings.Add("상부 붙박이장을 켰지만 최상단 위 여유(H_TOP)가 0이라 만들지 않습니다.");
 
+            // 외장 프로파일 (면별 열·단)
+            foreach (var f in new[] { Side.L, Side.R })
+            {
+                int nc = g.get_cas_col(f), nt = g.get_cas_tier(f);
+                if (nc < 0 || nt < 0) { res.Errors.Add($"{f}면 외장 열·단 수는 음수일 수 없습니다."); continue; }
+                if (nc == 0) continue;
+                if (nt < 1) { res.Errors.Add($"{f}면 외장 열 수를 쓰면 단 수도 1 이상이어야 합니다."); continue; }
+                if (g.W_CAS_V <= 0 || g.W_CAS_H <= 0) res.Errors.Add("외장 프로파일 폭·높이(W_CAS_V, W_CAS_H)는 0보다 커야 합니다.");
+                double cw = (g.get_mid_x1(f) - g.get_mid_x0(f) - g.W_CAS_V) / nc - g.W_CAS_V;  // 패널 칸 폭
+                double ch = (g.get_mid_z1(f) - g.get_mid_z0(f) - g.W_CAS_H) / nt - g.W_CAS_H;  // 패널 칸 높이
+                if (cw <= 0 || ch <= 0) res.Errors.Add($"{f}면 외장 {nc}열 x {nt}단은 너무 촘촘해 패널 칸이 0 이하가 됩니다 (칸 {cw:0} x {ch:0} mm).");
+                var face = f == Side.L ? CasingFace.L : CasingFace.R;
+                if (cfg.Casing.Any(r => r.Face == face && r.Type == CasingType.NONE))
+                    res.Warnings.Add($"{f}면은 외장 프로파일 칸 단위 패널이라 NONE(패널 없음) 규칙을 무시합니다.");
+            }
+
             // 컷팅 크기
             foreach (var code in new[] { CellCode.S, CellCode.P, CellCode.IO })
             {

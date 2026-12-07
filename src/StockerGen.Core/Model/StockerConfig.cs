@@ -70,6 +70,17 @@ namespace StockerGen.Core.Model
         /// <summary>네 모서리 세로 커버 (두 면이 만나는 곳이라 공통)</summary>
         public bool COVER_CORNER = true;
 
+        // ---- 외장 프로파일 (면별 열·단 균등 분할) ----
+        // 붙박이장 사이 영역을 외장 열 수 x 단 수로 나눠 세로·가로 프로파일을 놓고, 칸마다 패널 한 장.
+        // 열 수 0 = 사용 안 함 (랙 열 단위 패널). 프로파일 폭은 두 면 공통.
+        public int CAS_COL_L = 0, CAS_TIER_L = 0, CAS_COL_R = 0, CAS_TIER_R = 0;
+        public double W_CAS_V = 40;   // 세로 프로파일 폭 (가로 방향 치수)
+        public double W_CAS_H = 40;   // 가로 프로파일 높이 (세로 방향 치수)
+
+        public int get_cas_col(Side f) => f == Side.L ? CAS_COL_L : CAS_COL_R;     // 외장 열 수
+        public int get_cas_tier(Side f) => f == Side.L ? CAS_TIER_L : CAS_TIER_R;  // 외장 단 수
+        public bool chk_cas_grid(Side f) => get_cas_col(f) > 0;                    // 외장 프로파일 사용 여부
+
         // ---- 셀 종류별 외장 컷팅 ----
         // 켜진 셀 종류는 그 셀 앞(랙 바깥면) 외장에 컷팅 영역을 만든다. 오프셋도 따라간다.
         // 폭·높이 0 = 자동(셀 피치 - 2 x OPEN_MARGIN, 셀 가운데). 높이를 지정하면 CUT_Z_* = 셀 아래끝에서 컷팅 아래끝까지.

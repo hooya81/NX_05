@@ -14,7 +14,7 @@
 | `StockerGen.Core` | net48 | 조건표 읽기, 검증, 배치 계산, BOM 출력. NX 의존성 없음 |
 | `StockerGen.UI` | net48 WinForms | 입력 화면. 단독 실행(조건표 편집) 또는 NX 실행 시 첫 화면 |
 | `StockerGen.Nx` | net48, x64 | 입력 화면을 띄운 뒤 NX Open으로 파트 복제, Expression 적용, 조립, CSYS 생성 |
-| `StockerGen.TemplateGen` | net48, x64 | 템플릿 파트 22종을 NX에서 자동 생성 (Expression + 자리 표시 형상) |
+| `StockerGen.TemplateGen` | net48, x64 | 템플릿 파트 24종을 NX에서 자동 생성 (Expression + 자리 표시 형상) |
 | `StockerGen.DryRun` | net48 콘솔 | NX 없이 조건표 검증 + 배치/BOM 결과 확인 |
 
 로직을 바꿀 때는 먼저 DryRun으로 `placements.csv`를 확인한 뒤 NX에서 실행하는 순서를 권장합니다.
@@ -58,7 +58,7 @@ Visual Studio에서는 DryRun을 시작 프로젝트로 두고 명령줄 인수�
 
 1. `dotnet build src/StockerGen.TemplateGen -c Release`
 2. NX에서 **File > Execute > NX Open...** (Ctrl+U) → `StockerGen.TemplateGen.dll` 선택 → 템플릿 폴더 선택.
-3. 22개 파트가 만들어집니다. 이미 있는 파일은 덮어쓸지(예), 없는 것만 만들지(아니요) 묻습니다. 직접 다듬은 템플릿을 지키려면 "아니요".
+3. 24개 파트가 만들어집니다. 이미 있는 파일은 덮어쓸지(예), 없는 것만 만들지(아니요) 묻습니다. 직접 다듬은 템플릿을 지키려면 "아니요".
 4. 각 파트에는 입력 Expression과 그 값으로 움직이는 단순 블록 형상, `CSYS_ORIGIN`, `MODEL` 참조 세트가 들어갑니다. 실제 형상으로 다듬어 쓰세요.
 
 목록과 치수 규칙은 [docs/TEMPLATES.md](docs/TEMPLATES.md)에 있습니다. DryRun을 실행하면 배치가 넘기는 Expression이 템플릿 정의에 모두 있는지도 검사합니다.
@@ -101,6 +101,8 @@ Visual Studio에서는 DryRun을 시작 프로젝트로 두고 명령줄 인수�
 | OPEN_MARGIN | 외장 개구부 테두리 여유 | mm |
 | MIN_P_COL / MIN_P_TIER | 검증용 최소 피치 (0이면 검사 안 함) | mm |
 | CAB_{LEFT,RIGHT,BOTTOM,TOP} | 여유 공간 붙박이장 (L면·R면 공통) | TRUE·FALSE |
+| CAS_COL_{L,R} / CAS_TIER_{L,R} | 면별 외장 프로파일 열 수 / 단 수 (열 0 = 사용 안 함) | 개 |
+| W_CAS_V / W_CAS_H | 외장 세로 프로파일 폭 / 가로 프로파일 높이 (두 면 공통) | mm |
 | COVER_COL_{L,R} / W_COVER_COL_{L,R} | 면별 기둥 선 커버 사용 / 폭 | TRUE·FALSE / mm |
 | COVER_SKIRT_{L,R,END} / H_SKIRT_{L,R,END} | 면별(L면, R면, 끝면) 하부 스커트 사용 / 높이 | TRUE·FALSE / mm |
 | COVER_TRIM_{L,R,END} / H_TRIM_{L,R,END} | 면별 상부 트림 사용 / 높이 | TRUE·FALSE / mm |
@@ -157,6 +159,18 @@ Visual Studio에서는 DryRun을 시작 프로젝트로 두고 명령줄 인수�
 - MIN_COVER_PIECE보다 짧은 조각은 만들지 않습니다 (예: 하부 붙박이장과 개구부 사이 20mm 자투리).
 - **붙박이장은 자르지 않습니다.** 컷팅 영역과 겹치면 경고만 합니다.
 - 템플릿은 그대로입니다. 잘린 커버는 같은 템플릿에 짧아진 길이가 들어갑니다.
+
+## 외장 프로파일 (열·단 분할)
+
+L면·R면마다 외장 열 수와 단 수를 따로 입력하면, 붙박이장 사이 영역을 그 수만큼 균등하게 나눠 외장 프로파일을 놓습니다. 랙 열·단과는 독립입니다.
+
+- **세로 프로파일**(`T_CAS_V`): 열 선마다 하나, 전체 높이. 양 끝 프로파일은 영역 안쪽에 붙습니다.
+- **가로 프로파일**(`T_CAS_H`): 단 선마다, 세로 프로파일 사이 칸별로 하나.
+- **패널**: 프로파일로 나뉜 칸마다 한 장(`{면}_PANEL_G{열}_{단}`). 컷팅이 걸리면 개구부 패널이 됩니다.
+- 컷팅 영역에 걸린 프로파일은 커버처럼 조각으로 잘립니다 (MIN_COVER_PIECE보다 짧은 조각은 제외).
+- 기둥 선 커버·스커트·트림은 그대로 둡니다.
+- 열 수 0이면 이전처럼 랙 열 단위 패널을 만듭니다. 외장 프로파일을 쓰는 면에서는 NONE 규칙을 무시하고 경고합니다.
+- 칸이 너무 촘촘해 패널 폭·높이가 0 이하가 되면 오류입니다.
 
 ## 외장 프레임 커버
 
@@ -216,6 +230,8 @@ Visual Studio에서는 DryRun을 시작 프로젝트로 두고 명령줄 인수�
 | `T_CAB_SIDE.prt` | W_CAB, H_CAB, D_CAB, POS(문자열 XMIN/XMAX) | 바깥 면 좌하단. 몸체는 안쪽(로컬 +Y)으로 D_CAB |
 | `T_CAB_BOTTOM.prt` | W_CAB, H_CAB, D_CAB | 바깥 면 좌하단. 몸체는 안쪽으로 D_CAB (랙 기둥을 피하는 형상은 템플릿에서) |
 | `T_CAB_TOP.prt` | W_CAB, H_CAB, D_CAB | 바깥 면 좌하단 (= 최상단 높이). 몸체는 안쪽으로 D_CAB |
+| `T_CAS_V.prt` | L_PRF, W_PRF | 외장 세로 프로파일. 폭 중심 하단, 패널 안쪽 면 (몸체는 안쪽 +Y) |
+| `T_CAS_H.prt` | L_PRF, W_PRF | 외장 가로 프로파일. 왼쪽 끝 높이 중심, 패널 안쪽 면 (몸체는 안쪽 +Y) |
 | `T_COVER_COL.prt` | H_CVR, W_CVR | 커버 중심선 하단, 패널 안쪽 면 기준 (몸체는 패널 바깥) |
 | `T_COVER_CORNER.prt` | H_CVR | 모서리 하단. 로컬 +X, +Y 사분면이 스토커 안쪽 |
 | `T_COVER_SKIRT.prt` | L_CVR, H_CVR | 면 좌하단, 패널 안쪽 면 기준 (X = 길이) |

@@ -27,6 +27,8 @@ namespace StockerGen.Core.Layout
         public const string CabSide = "T_CAB_SIDE";         // 좌·우 끝 구간 붙박이장
         public const string CabBottom = "T_CAB_BOTTOM";     // 1단 아래 붙박이장
         public const string CabTop = "T_CAB_TOP";           // 최상단 위 붙박이장
+        public const string CasV = "T_CAS_V";               // 외장 세로 프로파일
+        public const string CasH = "T_CAS_H";               // 외장 가로 프로파일
         public const string CoverCol = "T_COVER_COL";       // 측면 기둥 선 세로 커버
         public const string CoverCorner = "T_COVER_CORNER"; // 모서리 세로 커버
         public const string CoverSkirt = "T_COVER_SKIRT";   // 하부 스커트
@@ -36,7 +38,7 @@ namespace StockerGen.Core.Layout
         {
             Assy, Layout, Column, Beam, CellStore, CellPurge, CellPort, CellEmpty,
             Rail, Mast, CraneFix, PanelSide, PanelOpen, Door, TopCover,
-            CabSide, CabBottom, CabTop,
+            CabSide, CabBottom, CabTop, CasV, CasH,
             CoverCol, CoverCorner, CoverSkirt, CoverTrim
         };
     }

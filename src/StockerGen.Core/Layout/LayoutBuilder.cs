@@ -399,6 +399,9 @@ namespace StockerGen.Core.Layout
             var f = get_face_side(face);
             double z0 = _g.get_mid_z0(f), z1 = _g.get_mid_z1(f);
 
+            // 외장 프로파일을 쓰면 프로파일 칸 단위로 패널을 만든다
+            if (_g.chk_cas_grid(f)) { add_casing_grid(face); return; }
+
             // 끝 구간 패널 (랙이 없는 크레인 정지 구간). 붙박이장이 있으면 그 자리는 붙박이장
             if (!_g.chk_has_cab(f, CabPos.Left)) add_cut_panel(face, fd + "_PANEL_END_L", _g.XMin, 0, z0, z1);
             if (!_g.chk_has_cab(f, CabPos.Right)) add_cut_panel(face, fd + "_PANEL_END_R", _g.RackLength, _g.XMax, z0, z1);
@@ -409,6 +412,66 @@ namespace StockerGen.Core.Layout
                     continue; // 패널 없음
                 add_cut_panel(face, $"{fd}_PANEL_C{c:00}", get_col_x(c - 1), get_col_x(c), z0, z1);
             }
+        }
+
+        /// <summary>
+        /// 외장 프로파일 격자: 붙박이장 사이 영역을 외장 열 x 단으로 균등 분할.
+        ///   세로 프로파일 = 열 선마다 (양 끝은 영역 안쪽에 붙임), 가로 프로파일 = 단 선마다 세로 프로파일 사이에.
+        ///   패널 = 프로파일 사이 칸마다 한 장. 컷팅 영역이 걸리면 패널은 개구부 패널, 프로파일은 조각으로 나눈다.
+        /// 프로파일 템플릿 원점: 세로 = 폭 중심 하단, 가로 = 왼쪽 끝 높이 중심 (패널 안쪽 면 기준, 몸체는 안쪽 +Y).
+        /// </summary>
+        private void add_casing_grid(CasingFace face)
+        {
+            var f = get_face_side(face);
+            bool left = face == CasingFace.L;
+            string fd = face.ToString();
+            double y = left ? _g.YMin : _g.YMax;
+            var rot = left ? Rot.Identity : Rot.RotZ180;
+            int nc = _g.get_cas_col(f), nt = Math.Max(_g.get_cas_tier(f), 1);
+            double wv = _g.W_CAS_V, wh = _g.W_CAS_H;
+            double x0 = _g.get_mid_x0(f), x1 = _g.get_mid_x1(f), z0 = _g.get_mid_z0(f), z1 = _g.get_mid_z1(f);
+
+            // 프로파일 중심선: 양 끝 프로파일이 영역 안에 들어오도록 반 폭씩 안쪽에서 시작
+            var cx = Enumerable.Range(0, nc + 1).Select(i => x0 + wv / 2 + i * (x1 - x0 - wv) / nc).ToList();
+            var cz = Enumerable.Range(0, nt + 1).Select(j => z0 + wh / 2 + j * (z1 - z0 - wh) / nt).ToList();
+            var cuts = _cuts[f];
+
+            // 세로 프로파일: 전체 높이, 컷팅이 걸리면 그 높이를 비움
+            for (int i = 0; i <= nc; i++)
+            {
+                var strip = new Rect2(cx[i] - wv / 2, cx[i] + wv / 2, z0, z1);
+                var holes = cuts.Where(c => c.chk_overlap(strip)).Select(c => (c.Z0, c.Z1));
+                var segs = CasingCuts.get_subtracted(z0, z1, holes).Where(sg => sg.b - sg.a >= _g.MIN_COVER_PIECE).ToList();
+                for (int k = 0; k < segs.Count; k++)
+                {
+                    var v = new Variant(Templates.CasV, new Dictionary<string, object> { ["L_PRF"] = segs[k].b - segs[k].a, ["W_PRF"] = wv });
+                    string nm = segs.Count == 1 ? $"{fd}_CAS_V_{i:00}" : $"{fd}_CAS_V_{i:00}_{k + 1}";
+                    add_placement(Group.CASING, nm, v, new Vec3(cx[i], y, segs[k].a), rot);
+                }
+            }
+
+            // 가로 프로파일: 세로 프로파일 사이 칸마다, 컷팅이 걸리면 그 가로 구간을 비움
+            for (int j = 0; j <= nt; j++)
+            for (int k = 0; k < nc; k++)
+            {
+                double a = cx[k] + wv / 2, b = cx[k + 1] - wv / 2;
+                var strip = new Rect2(a, b, cz[j] - wh / 2, cz[j] + wh / 2);
+                var holes = cuts.Where(c => c.chk_overlap(strip)).Select(c => (c.X0, c.X1));
+                var segs = CasingCuts.get_subtracted(a, b, holes).Where(sg => sg.b - sg.a >= _g.MIN_COVER_PIECE).ToList();
+                for (int n = 0; n < segs.Count; n++)
+                {
+                    var v = new Variant(Templates.CasH, new Dictionary<string, object> { ["L_PRF"] = segs[n].b - segs[n].a, ["W_PRF"] = wh });
+                    string nm = segs.Count == 1 ? $"{fd}_CAS_H_{j:00}_C{k + 1:00}" : $"{fd}_CAS_H_{j:00}_C{k + 1:00}_{n + 1}";
+                    // L면: 원점 = 왼쪽 끝, R면(180°): 원점 = 오른쪽 끝
+                    add_placement(Group.CASING, nm, v, new Vec3(left ? segs[n].a : segs[n].b, y, cz[j]), rot);
+                }
+            }
+
+            // 패널: 프로파일 사이 칸마다 한 장
+            for (int j = 0; j < nt; j++)
+            for (int k = 0; k < nc; k++)
+                add_cut_panel(face, $"{fd}_PANEL_G{k + 1:00}_{j + 1:00}",
+                    cx[k] + wv / 2, cx[k + 1] - wv / 2, cz[j] + wh / 2, cz[j + 1] - wh / 2);
         }
 
         /// <summary>

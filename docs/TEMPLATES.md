@@ -1,6 +1,6 @@
 # 템플릿 파트 목록
 
-`StockerGen.TemplateGen.dll`이 NX에서 아래 22개 파트를 만듭니다. 기둥·빔 프로파일은 종류마다 파트를 따로 둡니다: 기본 `T_COLUMN` / `T_BEAM`을 복사해 단면만 실제 형상으로 바꾸고, 길이 Expression(L_COL / L_BEAM)은 그대로 둔 뒤 `PROFILE.csv`에 등록합니다. 이 문서는 `src/StockerGen.Core/Layout/TemplateCatalog.cs`의 정의를 그대로 옮긴 것입니다.
+`StockerGen.TemplateGen.dll`이 NX에서 아래 24개 파트를 만듭니다. 기둥·빔 프로파일은 종류마다 파트를 따로 둡니다: 기본 `T_COLUMN` / `T_BEAM`을 복사해 단면만 실제 형상으로 바꾸고, 길이 Expression(L_COL / L_BEAM)은 그대로 둔 뒤 `PROFILE.csv`에 등록합니다. 이 문서는 `src/StockerGen.Core/Layout/TemplateCatalog.cs`의 정의를 그대로 옮긴 것입니다.
 
 - **입력 Expression**: 생성 프로그램이 변형마다 값을 넣습니다. 이름을 바꾸면 안 됩니다.
 - **형상 고정 치수**: 판 두께 등. 템플릿에서 자유롭게 고쳐도 됩니다.
@@ -260,6 +260,36 @@
 | 형상 | 원점 (X, Y, Z) | 길이 (X, Y, Z) | |
 | --- | --- | --- | --- |
 | CABINET | 0, -PANEL_T, 0 | W_CAB, D_CAB, H_CAB |  |
+
+## T_CAS_V
+
+외장 세로 프로파일. 원점 = 폭 중심 하단, 패널 안쪽 면 (몸체는 안쪽 +Y)
+
+| 입력 Expression | 기본값 | 종류 |
+| --- | --- | --- |
+| L_PRF | 3600 | mm |
+| W_PRF | 40 | mm |
+
+형상 고정 치수: CAS_D = 40
+
+| 형상 | 원점 (X, Y, Z) | 길이 (X, Y, Z) | |
+| --- | --- | --- | --- |
+| CAS_V | -W_PRF/2, 0, 0 | W_PRF, CAS_D, L_PRF |  |
+
+## T_CAS_H
+
+외장 가로 프로파일. 원점 = 왼쪽 끝 높이 중심, 패널 안쪽 면 (몸체는 안쪽 +Y)
+
+| 입력 Expression | 기본값 | 종류 |
+| --- | --- | --- |
+| L_PRF | 1000 | mm |
+| W_PRF | 40 | mm |
+
+형상 고정 치수: CAS_D = 40
+
+| 형상 | 원점 (X, Y, Z) | 길이 (X, Y, Z) | |
+| --- | --- | --- | --- |
+| CAS_H | 0, 0, -W_PRF/2 | L_PRF, CAS_D, W_PRF |  |
 
 ## T_COVER_COL
 

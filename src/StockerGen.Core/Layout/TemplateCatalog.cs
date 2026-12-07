@@ -192,6 +192,17 @@ namespace StockerGen.Core.Layout
             cabTop.Inputs.AddRange(new[] { make_length("W_CAB", 5000), make_length("H_CAB", 500), make_length("D_CAB", 600) });
             add_cabinet(cabTop);
 
+            // ---- 외장 프로파일 ----
+            var casV = add_template(Templates.CasV, "외장 세로 프로파일. 원점 = 폭 중심 하단, 패널 안쪽 면 (몸체는 안쪽 +Y)");
+            casV.Inputs.AddRange(new[] { make_length("L_PRF", 3600), make_length("W_PRF", 40) });
+            casV.Internal.Add(make_length("CAS_D", 40));
+            casV.Boxes.Add(new BoxSpec("CAS_V", "-W_PRF/2", "0", "0", "W_PRF", "CAS_D", "L_PRF"));
+
+            var casH = add_template(Templates.CasH, "외장 가로 프로파일. 원점 = 왼쪽 끝 높이 중심, 패널 안쪽 면 (몸체는 안쪽 +Y)");
+            casH.Inputs.AddRange(new[] { make_length("L_PRF", 1000), make_length("W_PRF", 40) });
+            casH.Internal.Add(make_length("CAS_D", 40));
+            casH.Boxes.Add(new BoxSpec("CAS_H", "0", "0", "-W_PRF/2", "L_PRF", "CAS_D", "W_PRF"));
+
             // ---- 프레임 커버 ----
             var cvrCol = add_template(Templates.CoverCol, "기둥 선 커버. 원점 = 커버 중심선 하단, 패널 안쪽 면");
             cvrCol.Inputs.AddRange(new[] { make_length("H_CVR", 3600), make_length("W_CVR", 80) });
