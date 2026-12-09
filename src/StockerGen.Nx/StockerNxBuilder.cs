@@ -7,6 +7,14 @@ using NXOpen.UF;
 using StockerGen.Core;
 using StockerGen.Core.Layout;
 using StockerGen.Core.Output;
+// NXOpen에도 같은 이름(Group 등)이 있어 StockerGen 쪽 타입을 명시
+using Group = StockerGen.Core.Layout.Group;
+using Placement = StockerGen.Core.Layout.Placement;
+using Variant = StockerGen.Core.Layout.Variant;
+using Templates = StockerGen.Core.Layout.Templates;
+using LayoutResult = StockerGen.Core.Layout.LayoutResult;
+using Vec3 = StockerGen.Core.Layout.Vec3;
+using Rot = StockerGen.Core.Layout.Rot;
 
 namespace StockerGen.Nx
 {

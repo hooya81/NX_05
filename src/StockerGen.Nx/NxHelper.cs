@@ -4,6 +4,9 @@ using System.Globalization;
 using NXOpen;
 using NXOpen.Assemblies;
 using StockerGen.Core.Layout;
+// NXOpen 타입과 이름이 겹치지 않도록 StockerGen 쪽 타입을 명시
+using Vec3 = StockerGen.Core.Layout.Vec3;
+using Rot = StockerGen.Core.Layout.Rot;
 
 namespace StockerGen.Nx
 {
