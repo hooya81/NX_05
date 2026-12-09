@@ -70,7 +70,8 @@ namespace StockerGen.TemplateGen
                     }
                     catch (NXException ex)
                     {
-                        write_warn($"{spec.Name}: 만들지 못했습니다 - {ex.Message}");
+                        write_warn($"{spec.Name}: 만들지 못했습니다 ({builder.CurrentStep} 단계) - {ex.Message}");
+                        close_if_loaded(s, path);  // 만들다 만 파트는 저장하지 않고 닫음
                     }
                 }
 

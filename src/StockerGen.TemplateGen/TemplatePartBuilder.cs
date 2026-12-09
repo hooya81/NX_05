@@ -24,6 +24,8 @@ namespace StockerGen.TemplateGen
         private readonly Action<string> _warn;
         private bool _originWarned;
         private int _seq;
+        private string _box = "";   // 지금 만드는 형상 이름 (오류 메시지용)
+        public string CurrentStep => _box;
 
         public TemplatePartBuilder(Session s, Action<string> warn)
         {
@@ -35,6 +37,7 @@ namespace StockerGen.TemplateGen
         {
             Part part = make_new_part(path);
             _seq = 0;
+            _box = "Expression";
             Unit mm = part.UnitCollection.FindObject("MilliMeter");
 
             // Expression
@@ -59,6 +62,7 @@ namespace StockerGen.TemplateGen
             Body main = null;
             foreach (var box in spec.Boxes)
             {
+                _box = box.Name;  // 실패 시 메시지에 형상 이름을 붙이기 위해
                 if (box.Subtract)
                 {
                     if (main == null) { _warn($"{spec.Name}/{box.Name}: 뺄 본체가 없어 건너뜁니다."); continue; }
@@ -175,11 +179,14 @@ namespace StockerGen.TemplateGen
             }
         }
 
-        /// <summary>식이 숫자 상수면 null, 아니면 "_O{n}=식" Expression을 만든다.</summary>
+        /// <summary>
+        /// 식이 숫자 상수면 null, 아니면 "ORG_{n}=식" Expression을 만든다.
+        /// NX Expression 이름은 영문자로 시작해야 한다 (밑줄로 시작하면 "expression variable does not exist" 오류).
+        /// </summary>
         private Expression make_origin_expr(Part part, Unit mm, string formula)
         {
             if (double.TryParse(formula, NumberStyles.Float, CultureInfo.InvariantCulture, out _)) return null;
-            return part.Expressions.CreateWithUnits($"_O{++_seq}={formula}", mm);
+            return part.Expressions.CreateWithUnits($"ORG_{++_seq}={formula}", mm);
         }
 
         private static double get_num(string s) => double.Parse(s, NumberStyles.Float, CultureInfo.InvariantCulture);
