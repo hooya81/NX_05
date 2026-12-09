@@ -46,6 +46,24 @@ namespace StockerGen.Nx
             write_load_status(load, part.Leaf);
         }
 
+        /// <summary>
+        /// 결과 표시: 최상위 ASY를 표시 파트로 만들고 등각 보기 + 화면 맞춤.
+        /// 생성 중에는 표시 파트를 여러 번 바꾸므로 마지막에 한 번 정리해야 잔상 없이 보인다.
+        /// </summary>
+        public void show_result(Part top)
+        {
+            set_display(top);
+            _s.Parts.SetWork(top);  // 작업 파트도 최상위로
+            try
+            {
+                top.ModelingViews.WorkView.Orient(View.Canned.Isometric, View.ScaleAdjustment.Fit);
+            }
+            catch (NXException ex)
+            {
+                _log.write_warn($"결과 화면 맞춤 실패 ({ex.Message}). NX에서 Ctrl+F(화면 맞춤)를 눌러 주세요.");
+            }
+        }
+
         public void save_part(Part part, bool withComponents)
         {
             PartSaveStatus st = part.Save(

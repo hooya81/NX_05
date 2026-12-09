@@ -54,7 +54,8 @@ namespace StockerGen.Nx
             chk_templates(layout);
 
             var uf = UFSession.GetUFSession();
-            uf.Disp.SetDisplay(UFConstants.UF_DISP_SUPPRESS_DISPLAY);
+            uf.Disp.SetDisplay(UFConstants.UF_DISP_SUPPRESS_DISPLAY);  // 생성 중 화면 갱신 끄기 (속도)
+            Part top = null;
             try
             {
                 // 1) 변형 파트
@@ -73,7 +74,7 @@ namespace StockerGen.Nx
                 }
 
                 // 4) 최상위 ASY
-                Part top = _nx.make_from_template(get_template_path(Templates.Assy), Path.Combine(_jobDir, "STK_TOP.prt"));
+                top = _nx.make_from_template(get_template_path(Templates.Assy), Path.Combine(_jobDir, "STK_TOP.prt"));
                 _nx.add_component(top, layoutPart, _cfg.ReferenceSet, "LAYOUT", default, Rot.Identity);
                 foreach (var (g, part) in groupParts)
                     _nx.add_component(top, part, _cfg.ReferenceSet, g + "_ASY", default, Rot.Identity);
@@ -88,7 +89,8 @@ namespace StockerGen.Nx
             finally
             {
                 uf.Disp.SetDisplay(UFConstants.UF_DISP_UNSUPPRESS_DISPLAY);
-                uf.Disp.RegenerateDisplay();
+                if (top != null) _nx.show_result(top);  // 최상위 ASY를 표시하고 등각 보기로 맞춤
+                uf.Disp.RegenerateDisplay();             // 생성 중 남은 화면(잔상) 다시 그리기
             }
         }
 
